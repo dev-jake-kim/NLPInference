@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Virtual envs (use conda LangC instead)
+.venv/
+venv/
+env/
+
+# Distribution
+*.egg-info/
+dist/
+build/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Project-specific
+chroma_db/
+/tmp/
+
+# Secrets
+.env
+
+# OMC
+.omc/

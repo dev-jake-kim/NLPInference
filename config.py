@@ -1,0 +1,45 @@
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv()  # .env → os.environ; 이미 설정된 값은 덮어쓰지 않음
+
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "0")
+
+BASE_DIR = Path(__file__).resolve().parent
+RAGDATA_PATH = BASE_DIR / "Ragdata" / "enriched.jsonl"
+ROOT_DATA_PATH = BASE_DIR / "enriched.jsonl"
+
+DATA_PATH = Path(
+    os.getenv(
+        "NLP_DATA_PATH",
+        str(RAGDATA_PATH if RAGDATA_PATH.exists() else ROOT_DATA_PATH),
+    )
+)
+CHROMA_PATH = Path(os.getenv("CHROMA_PATH", str(BASE_DIR / "chroma_db")))
+
+DOC_COLLECTION = os.getenv("DOC_COLLECTION", "doc_store")
+QUESTION_COLLECTION = os.getenv("QUESTION_COLLECTION", "question_store")
+
+EMBEDDING_MODEL_NAME = os.getenv("EMBEDDING_MODEL_NAME", "BAAI/bge-m3")
+EMBEDDING_BATCH_SIZE = int(os.getenv("EMBEDDING_BATCH_SIZE", "8"))
+
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
+LLM_MODEL = os.getenv("LLM_MODEL", "qwen3:14b")
+LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.2"))
+LLM_NUM_CTX = int(os.getenv("LLM_NUM_CTX", "8192"))
+LLM_TIMEOUT_SECONDS = int(os.getenv("LLM_TIMEOUT_SECONDS", "180"))
+
+DEFAULT_TOP_K = int(os.getenv("DEFAULT_TOP_K", "5"))
+SERVER_HOST = os.getenv("SERVER_HOST", "0.0.0.0")
+SERVER_PORT = int(os.getenv("SERVER_PORT", "9000"))
+
+NAVER_CLIENT_ID = os.getenv("NAVER_CLIENT_ID", "")
+NAVER_CLIENT_SECRET = os.getenv("NAVER_CLIENT_SECRET", "")
+
+AGENT_MAX_ITERATIONS = int(os.getenv("AGENT_MAX_ITERATIONS", "5"))
+AGENT_VERBOSE = os.getenv("AGENT_VERBOSE", "false").lower() == "true"
+USE_RAG = os.getenv("USE_RAG", "true").lower() == "true"
