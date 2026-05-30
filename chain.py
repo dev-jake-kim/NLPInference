@@ -167,12 +167,22 @@ class RoundBasedAgent:
                 "정보가 부족하면 알고 있는 것만 솔직하게 답하세요."
             )
         else:
+            already = ""
+            if current_raw:
+                names = list(dict.fromkeys(
+                    r["tool_name"] for r in current_raw
+                    if r.get("tool_name") != _HINT_MARKER
+                ))
+                if names:
+                    already = f"\n이미 호출한 도구: {', '.join(names)} — 동일 인자로 재호출 금지.\n"
             parts.append(
                 "\n[지시]\n"
-                "사용 가능한 도구:\n" + _TOOL_DESCRIPTIONS + "\n\n"
-                "충분한 정보가 있으면 바로 답변하세요. "
-                "더 조사가 필요하면 위 도구를 호출하세요. "
-                "도구 결과가 없거나 찾을 수 없으면 솔직하게 말하세요."
+                "사용 가능한 도구:\n" + _TOOL_DESCRIPTIONS + "\n" + already +
+                "\n규칙:\n"
+                "1. [이번 라운드 수집 정보]와 [이전 라운드 조사 결과]에 답변에 필요한 정보가 모두 있으면 "
+                "   도구를 호출하지 말고 즉시 답변하세요.\n"
+                "2. 아직 필요한 정보가 없을 때만 새로운 도구를 호출하세요.\n"
+                "3. 도구 결과가 없거나 찾을 수 없으면 솔직하게 말하세요."
             )
 
         return "\n".join(parts)
