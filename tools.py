@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import math
 from dataclasses import dataclass, field
 from datetime import date as _date
@@ -10,8 +11,10 @@ import requests
 from bs4 import BeautifulSoup
 from langchain_core.tools import tool
 
-from config import NAVER_CLIENT_ID, NAVER_CLIENT_SECRET
+from config import KAKAO_REST_API_KEY, NAVER_CLIENT_ID, NAVER_CLIENT_SECRET
 from urls import URLS as _URLS
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -27,7 +30,7 @@ CAMPUS_COORDS: dict[str, Coord] = {
     "동문": Coord(36.3718, 127.3498, ("동문",)),
     "북문": Coord(36.3760, 127.3448, ("북문",)),
     "중앙도서관": Coord(36.3724, 127.3455, ("중앙도서관", "도서관", "중도")),
-    "공대": Coord(36.3710, 127.3478, ("공대", "공과대학", "공학대학")),
+    "공대": Coord(36.3710, 127.3478, ("공대", "공과대학", "공학대학", "공대1호관", "공학1호관", "공과대학1호관")),
     "충남대역": Coord(36.3664, 127.3390, ("충남대역", "지하철역", "역")),
     "학생회관": Coord(36.3718, 127.3440, ("학생회관",)),
     "문원강당": Coord(36.3735, 127.3462, ("문원강당", "강당")),
@@ -48,6 +51,9 @@ _ALIAS_MAP: dict[str, str] = {
 
 WALKING_SPEED_MPS: float = 1.2
 
+CNU_CENTER = Coord(lat=36.3700, lon=127.3445, aliases=())  # 충남대학교 중심부 기준 좌표
+_GEOCODE_RADIUS_M = 3000  # Kakao geocoding 탐색 반경 (m)
+
 _HTML_TAG_RE = __import__("re").compile(r"<[^>]+>")
 _html_unescape = __import__("html").unescape
 
@@ -57,33 +63,33 @@ def _strip_html(text: str) -> str:
 
 
 @lru_cache(maxsize=128)
-def _geocode_naver(name: str) -> tuple[str, Coord] | None:
-    if not NAVER_CLIENT_ID or not NAVER_CLIENT_SECRET:
+def _geocode_kakao(name: str) -> tuple[str, Coord] | None:
+    """Kakao 키워드 검색으로 장소 좌표를 조회. 충남대 반경 3km 우선, 없으면 전국 재시도."""
+    if not KAKAO_REST_API_KEY:
         return None
-    headers = {
-        "X-Naver-Client-Id": NAVER_CLIENT_ID,
-        "X-Naver-Client-Secret": NAVER_CLIENT_SECRET,
-    }
-    for prefix in ("충남대 ", "충남대학교 "):
+    headers = {"Authorization": f"KakaoAK {KAKAO_REST_API_KEY}"}
+    param_candidates = [
+        {"query": name, "x": CNU_CENTER.lon, "y": CNU_CENTER.lat,
+         "radius": _GEOCODE_RADIUS_M, "size": 1},
+        {"query": name, "size": 1},  # 반경 내 결과 없을 때 전국 fallback
+    ]
+    for params in param_candidates:
         try:
             resp = requests.get(
-                "https://openapi.naver.com/v1/search/local.json",
-                headers=headers,
-                params={"query": f"{prefix}{name}", "display": 1},
-                timeout=5,
+                "https://dapi.kakao.com/v2/local/search/keyword.json",
+                headers=headers, params=params, timeout=5,
             )
         except requests.RequestException:
             return None
         if resp.status_code >= 400:
             return None
-        items = resp.json().get("items", [])
-        if items:
-            item = items[0]
-            mapx, mapy = item.get("mapx"), item.get("mapy")
-            if mapx and mapy:
-                lon = int(mapx) / 1e7  # Naver Local Search returns WGS84 × 10^7
-                lat = int(mapy) / 1e7
-                return name, Coord(lat=lat, lon=lon, aliases=())
+        docs = resp.json().get("documents", [])
+        if docs:
+            doc = docs[0]
+            lon, lat = float(doc["x"]), float(doc["y"])
+            place_name = doc.get("place_name", name)
+            logger.debug("_geocode_kakao | %r → %r (%.6f, %.6f)", name, place_name, lat, lon)
+            return place_name, Coord(lat=lat, lon=lon, aliases=())
     return None
 
 
@@ -95,7 +101,7 @@ def resolve_location(name: str) -> tuple[str, Coord] | None:
     canonical = _ALIAS_MAP.get(name_stripped)
     if canonical:
         return canonical, CAMPUS_COORDS[canonical]
-    return _geocode_naver(name.strip())
+    return _geocode_kakao(name.strip())
 
 
 def _haversine_meters(a: Coord, b: Coord) -> float:
@@ -202,8 +208,11 @@ def route_time_tool(origin: str, destination: str) -> str:
     origin: 출발지 건물·장소명 (예: 정문, 중앙도서관, 제1학생회관, 공대)
     destination: 목적지 건물·장소명
     하드코딩되지 않은 장소는 Naver 지도 API로 자동 조회합니다."""
+    logger.debug("route_time_tool | IN  origin=%r  destination=%r", origin, destination)
+
     origin_resolved = resolve_location(origin)
     if origin_resolved is None:
+        logger.warning("route_time_tool | origin %r 위치 조회 실패", origin)
         return RouteResult(
             origin=origin, destination=destination,
             distance_meters=0, walking_minutes=-1,
@@ -212,6 +221,7 @@ def route_time_tool(origin: str, destination: str) -> str:
 
     destination_resolved = resolve_location(destination)
     if destination_resolved is None:
+        logger.warning("route_time_tool | destination %r 위치 조회 실패", destination)
         return RouteResult(
             origin=origin, destination=destination,
             distance_meters=0, walking_minutes=-1,
@@ -223,53 +233,78 @@ def route_time_tool(origin: str, destination: str) -> str:
     distance = _haversine_meters(origin_coord, dest_coord)
     walking_minutes = (distance * 1.3) / WALKING_SPEED_MPS / 60
 
-    return RouteResult(
+    logger.debug(
+        "route_time_tool | resolved %r(%s)→%r(%s)  dist=%.0fm  walk=%.1fmin",
+        origin_name, origin_coord, dest_name, dest_coord, distance, walking_minutes,
+    )
+    result = RouteResult(
         origin=origin_name, destination=dest_name,
         distance_meters=round(distance),
         walking_minutes=round(walking_minutes, 1),
         note="직선거리 기준 예상값이며 실제 경로에 따라 다를 수 있습니다.",
     ).to_text()
+    logger.debug("route_time_tool | OUT  %r", result)
+    return result
 
 
 @tool
 def nearby_places_tool(query: str, location: str = "충남대학교 정문") -> str:
-    """충남대학교 주변의 장소를 Naver 로컬 검색으로 조회합니다.
-    query: 검색어 (예: 맛집, 카페, 편의점, 약국)
-    location: 검색 중심 위치 (기본값: 충남대학교 정문)"""
-    if not NAVER_CLIENT_ID or not NAVER_CLIENT_SECRET:
-        return PlacesResult(
-            query=query, location=location, places=[], source="stub",
-            note="NAVER_CLIENT_ID / NAVER_CLIENT_SECRET 환경변수가 필요합니다.",
-        ).to_text()
+    """충남대학교 주변 장소를 Kakao 로컬 검색으로 조회합니다 (좌표 기반 거리순).
+    query: 검색어 (예: 카페, 편의점, 식당, 약국)
+    location: 기준 위치 — CAMPUS_COORDS 항목 또는 장소명 (기본값: 충남대학교 정문)"""
+    logger.debug("nearby_places_tool | IN  query=%r  location=%r", query, location)
+
+    if not KAKAO_REST_API_KEY:
+        logger.warning("nearby_places_tool | KAKAO_REST_API_KEY 미설정")
+        return "KAKAO_REST_API_KEY 환경변수가 필요합니다."
+
+    center_resolved = resolve_location(location)
+    if center_resolved:
+        loc_name, center_coord = center_resolved
+        cx, cy = center_coord.lon, center_coord.lat
+    else:
+        loc_name, cx, cy = "충남대학교", CNU_CENTER.lon, CNU_CENTER.lat
+
+    logger.debug("nearby_places_tool | center=%r (lon=%.6f, lat=%.6f)  query=%r", loc_name, cx, cy, query)
 
     try:
-        response = requests.get(
-            "https://openapi.naver.com/v1/search/local.json",
-            headers={
-                "X-Naver-Client-Id": NAVER_CLIENT_ID,
-                "X-Naver-Client-Secret": NAVER_CLIENT_SECRET,
-            },
-            params={"query": f"{location} {query}".strip(), "display": 5, "sort": "random"},
+        resp = requests.get(
+            "https://dapi.kakao.com/v2/local/search/keyword.json",
+            headers={"Authorization": f"KakaoAK {KAKAO_REST_API_KEY}"},
+            params={"query": query, "x": cx, "y": cy, "radius": 1500, "size": 5, "sort": "distance"},
             timeout=10,
         )
     except requests.RequestException as exc:
-        return PlacesResult(
-            query=query, location=location, places=[], source="naver",
-            note=f"Naver API 요청 실패: {exc}",
-        ).to_text()
+        logger.warning("nearby_places_tool | 요청 실패: %s", exc)
+        return f"장소 검색 요청 실패: {exc}"
 
-    if response.status_code >= 400:
-        return PlacesResult(
-            query=query, location=location, places=[], source="naver",
-            note=f"Naver API 오류 (HTTP {response.status_code})",
-        ).to_text()
+    logger.debug("nearby_places_tool | HTTP %d", resp.status_code)
+    if resp.status_code >= 400:
+        logger.warning("nearby_places_tool | HTTP %d  body=%s", resp.status_code, resp.text[:200])
+        return f"장소 검색 실패: HTTP {resp.status_code}"
 
-    return PlacesResult(
-        query=query, location=location,
-        places=response.json().get("items", []),
-        source="naver",
-        note="조회 시점 기준이며 영업 여부는 방문 전 확인하세요.",
-    ).to_text()
+    docs = resp.json().get("documents", [])
+    logger.debug("nearby_places_tool | docs=%d  names=%s", len(docs), [d.get("place_name") for d in docs])
+
+    if not docs:
+        result = f"'{query}' 관련 장소를 {loc_name} 근처 1.5km 내에서 찾지 못했습니다."
+        logger.debug("nearby_places_tool | OUT  no results")
+        return result
+
+    lines = [f"[{loc_name} 근처 '{query}' 검색 결과 (거리순, 반경 1.5km)]"]
+    for i, doc in enumerate(docs, 1):
+        name = doc.get("place_name", "")
+        category = doc.get("category_name", "")
+        address = doc.get("road_address_name") or doc.get("address_name", "")
+        dist = doc.get("distance", "")
+        dist_str = f" — {dist}m" if dist else ""
+        lines.append(f"{i}. {name}{dist_str}  ({category})")
+        if address:
+            lines.append(f"   {address}")
+    lines.append("(출처: Kakao 지도, 영업 여부는 방문 전 확인하세요.)")
+    result = "\n".join(lines)
+    logger.debug("nearby_places_tool | OUT  %r", result[:200])
+    return result
 
 
 @tool
@@ -278,7 +313,10 @@ def web_search_tool(query: str, search_type: str = "web") -> str:
     query: 검색어
     search_type: 'news'(최신 뉴스) 또는 'web'(웹 문서, 기본값)
     날씨·행사·최신 공지처럼 RAG에 없는 실시간 정보에 사용하세요."""
+    logger.debug("web_search_tool | IN  query=%r  type=%r", query, search_type)
+
     if not NAVER_CLIENT_ID or not NAVER_CLIENT_SECRET:
+        logger.warning("web_search_tool | Naver API 키 미설정")
         return WebSearchResult(
             query=query, search_type=search_type, items=[], source="stub",
             note="NAVER_CLIENT_ID / NAVER_CLIENT_SECRET 환경변수가 필요합니다.",
@@ -289,6 +327,8 @@ def web_search_tool(query: str, search_type: str = "web") -> str:
         if search_type == "news"
         else "https://openapi.naver.com/v1/search/webkr.json"
     )
+    logger.debug("web_search_tool | endpoint=%s", endpoint)
+
     try:
         response = requests.get(
             endpoint,
@@ -301,21 +341,24 @@ def web_search_tool(query: str, search_type: str = "web") -> str:
             timeout=10,
         )
     except requests.RequestException as exc:
+        logger.warning("web_search_tool | 요청 실패: %s", exc)
         return WebSearchResult(
             query=query, search_type=search_type, items=[], source="naver",
             note=f"Naver API 요청 실패: {exc}",
         ).to_text()
 
+    logger.debug("web_search_tool | HTTP %d", response.status_code)
     if response.status_code >= 400:
+        logger.warning("web_search_tool | HTTP 오류 %d  body=%s", response.status_code, response.text[:200])
         return WebSearchResult(
             query=query, search_type=search_type, items=[], source="naver",
             note=f"Naver API 오류 (HTTP {response.status_code})",
         ).to_text()
 
+    items = response.json().get("items", [])
+    logger.debug("web_search_tool | items=%d  titles=%s", len(items), [_strip_html(it.get("title", "")) for it in items])
     return WebSearchResult(
-        query=query, search_type=search_type,
-        items=response.json().get("items", []),
-        source="naver",
+        query=query, search_type=search_type, items=items, source="naver",
         note="조회 시점 기준이며 내용은 변경될 수 있습니다.",
     ).to_text()
 
@@ -327,6 +370,7 @@ def cnu_menu_tool(date_str: str = "", meal_type: str = "") -> str:
     meal_type: 조식/중식/석식 중 하나 (빈 문자열이면 전체)"""
     if not date_str:
         date_str = _date.today().strftime("%Y.%m.%d")
+    logger.debug("cnu_menu_tool | IN  date=%r  meal_type=%r", date_str, meal_type)
 
     try:
         response = requests.post(
@@ -340,9 +384,12 @@ def cnu_menu_tool(date_str: str = "", meal_type: str = "") -> str:
             timeout=10,
         )
     except requests.RequestException as exc:
+        logger.warning("cnu_menu_tool | 요청 실패: %s", exc)
         return MenuResult(date_str=date_str, meals={}, note=f"식단 조회 실패: {exc}").to_text()
 
+    logger.debug("cnu_menu_tool | HTTP %d  content-length=%d", response.status_code, len(response.content))
     if response.status_code >= 400:
+        logger.warning("cnu_menu_tool | HTTP 오류 %d", response.status_code)
         return MenuResult(
             date_str=date_str, meals={},
             note=f"식단 페이지 오류 (HTTP {response.status_code})",
@@ -351,11 +398,13 @@ def cnu_menu_tool(date_str: str = "", meal_type: str = "") -> str:
     soup = BeautifulSoup(response.text, "html.parser")
     table = soup.find("table", class_="menu-tbl")
     if not table:
+        logger.warning("cnu_menu_tool | menu-tbl 테이블을 찾을 수 없음")
         return MenuResult(date_str=date_str, meals={}, note="식단 테이블을 찾을 수 없습니다.").to_text()
 
     thead = table.find("thead")
     cafeteria_names = [th.get_text(strip=True) for th in thead.find_all("th")[1:]]
     available_cafeterias = cafeteria_names[1:]
+    logger.debug("cnu_menu_tool | 식당 목록=%s", available_cafeterias)
 
     tbody = table.find("tbody")
     meals: dict[str, dict[str, list[str]]] = {}
@@ -391,6 +440,7 @@ def cnu_menu_tool(date_str: str = "", meal_type: str = "") -> str:
     if meal_type:
         meals = {k: v for k, v in meals.items() if k == meal_type}
 
+    logger.debug("cnu_menu_tool | 파싱 완료  meal_types=%s", list(meals.keys()))
     return MenuResult(date_str=date_str, meals=meals).to_text()
 
 
@@ -400,11 +450,13 @@ def lookup_cnu_url(keyword: str) -> str:
     keyword로 이름을 검색해 매칭되는 URL 목록을 반환합니다.
     예: '컴퓨터인공지능학부', '경영학부_notice', '인문대_공지사항'"""
     kw = keyword.lower().replace(" ", "").replace("_", "")
+    logger.debug("lookup_cnu_url | IN  keyword=%r  normalized=%r", keyword, kw)
     matches = []
     for entry in _URLS:
         name_norm = entry["name"].lower().replace(" ", "").replace("_", "")
         if kw in name_norm or name_norm in kw:
             matches.append(f"{entry['name']}: {entry['url']}")
+    logger.debug("lookup_cnu_url | matches=%d  results=%s", len(matches), matches[:5])
     if not matches:
         return f"'{keyword}'에 해당하는 URL을 찾지 못했습니다. 다른 키워드로 검색하세요."
     return "\n".join(matches[:15])
@@ -415,6 +467,7 @@ def fetch_cnu_page(url: str) -> str:
     """충남대학교 홈페이지 URL의 내용을 가져옵니다.
     lookup_cnu_url로 찾은 URL에 접근해 공지사항·게시판 내용을 반환합니다.
     url: 가져올 페이지 URL"""
+    logger.debug("fetch_cnu_page | IN  url=%r", url)
     try:
         resp = requests.get(
             url,
@@ -422,9 +475,12 @@ def fetch_cnu_page(url: str) -> str:
             timeout=10,
         )
     except requests.RequestException as exc:
+        logger.warning("fetch_cnu_page | 요청 실패: %s", exc)
         return f"페이지 로드 실패: {exc}"
 
+    logger.debug("fetch_cnu_page | HTTP %d  content-length=%d", resp.status_code, len(resp.content))
     if resp.status_code >= 400:
+        logger.warning("fetch_cnu_page | HTTP 오류 %d  url=%r", resp.status_code, url)
         return f"페이지 로드 실패: HTTP {resp.status_code}"
 
     soup = BeautifulSoup(resp.text, "html.parser")
@@ -439,4 +495,6 @@ def fetch_cnu_page(url: str) -> str:
     )
     text = (main or soup).get_text(separator="\n", strip=True)
     lines = [ln for ln in text.split("\n") if ln.strip()][:60]
-    return "\n".join(lines)[:3000]
+    result = "\n".join(lines)[:3000]
+    logger.debug("fetch_cnu_page | 추출 lines=%d  chars=%d  preview=%r", len(lines), len(result), result[:100])
+    return result

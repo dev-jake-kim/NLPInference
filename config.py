@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+import logging.handlers
 import os
 from pathlib import Path
 
@@ -39,9 +41,34 @@ SERVER_PORT = int(os.getenv("SERVER_PORT", "9000"))
 
 NAVER_CLIENT_ID = os.getenv("NAVER_CLIENT_ID", "")
 NAVER_CLIENT_SECRET = os.getenv("NAVER_CLIENT_SECRET", "")
+KAKAO_REST_API_KEY = os.getenv("KAKAO_REST_API_KEY", "")
 
 AGENT_MAX_ROUNDS = int(os.getenv("AGENT_MAX_ROUNDS", os.getenv("AGENT_MAX_ITERATIONS", "4")))
 AGENT_MAX_ITERATIONS = AGENT_MAX_ROUNDS  # deprecated alias
 AGENT_VERBOSE = os.getenv("AGENT_VERBOSE", "false").lower() == "true"
 ROUND_SUMMARY_MAX_CHARS = int(os.getenv("ROUND_SUMMARY_MAX_CHARS", "400"))
 USE_RAG = os.getenv("USE_RAG", "true").lower() == "true"
+
+LOG_FILE = os.getenv("LOG_FILE", str(BASE_DIR / "logs" / "chatbot.log"))
+
+_log_level = logging.DEBUG if AGENT_VERBOSE else logging.WARNING
+_log_fmt = logging.Formatter(
+    "%(asctime)s [%(name)s] %(levelname)s  %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+
+_root = logging.getLogger()
+_root.setLevel(_log_level)
+
+if LOG_FILE:
+    _log_path = Path(LOG_FILE)
+    _log_path.parent.mkdir(parents=True, exist_ok=True)
+    _fh = logging.handlers.RotatingFileHandler(
+        _log_path, maxBytes=5 * 1024 * 1024, backupCount=3, encoding="utf-8"
+    )
+    _fh.setFormatter(_log_fmt)
+    _root.addHandler(_fh)
+else:
+    _sh = logging.StreamHandler()
+    _sh.setFormatter(_log_fmt)
+    _root.addHandler(_sh)

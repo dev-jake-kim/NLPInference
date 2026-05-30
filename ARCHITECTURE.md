@@ -1,7 +1,7 @@
 # 충봇 — LangChain 기반 RAG + Tool-Augmented QA 서버
 
 충남대학교 공식 정보를 기반으로 질의응답하는 챗봇 서버입니다.
-LangChain AgentExecutor를 사용해 RAG 검색과 외부 도구 호출을 통합합니다.
+커스텀 `RoundBasedAgent`를 사용해 RAG 검색과 외부 도구 호출을 N-라운드 명시적 루프로 통합합니다.
 
 ---
 
@@ -15,7 +15,7 @@ LangChain AgentExecutor를 사용해 RAG 검색과 외부 도구 호출을 통�
 | `urls.py` | 충남대 학과·게시판 URL 목록 |
 | `vector_store.py` | LangChain Chroma 래퍼 + HybridChromaRetriever |
 | `indexer.py` | `enriched.jsonl` → ChromaDB 인덱싱 |
-| `chain.py` | AgentExecutor + RAG chain (`run_chain`) |
+| `chain.py` | RoundBasedAgent + RAG chain (`run_chain`) |
 | `server.py` | FastAPI `POST /chat` 엔드포인트 |
 | `chat_cli.py` | 대화형 터미널 테스트 클라이언트 |
 
@@ -25,7 +25,7 @@ LangChain AgentExecutor를 사용해 RAG 검색과 외부 도구 호출을 통�
 
 ```mermaid
 flowchart TD
-    A["POST /chat\n{question, top_k, use_rag}"] --> B{use_rag?}
+    A["질문\n{question, top_k, use_rag}"] --> B{use_rag?}
 
     B -- true --> C["HybridChromaRetriever"]
     B -- false --> E
@@ -35,9 +35,12 @@ flowchart TD
     C1 & C2 --> D["doc_id 기준 병합\nscore 순 top_k Documents"]
     D --> E["_format_context(docs)\n→ 참고 자료 텍스트"]
 
-    E --> F["AgentExecutor\nChatOllama qwen3:14b"]
+    E --> F["RoundBasedAgent\nChatOllama qwen3:14b\n(bind_tools)"]
 
-    F -->|도구 필요 판단| G["도구 호출"]
+    F -->|Round 1..N| R["_build_system\n(RAG + findings + 이전 결과)"]
+    R --> LLM["LLM 호출"]
+    LLM -->|tool_calls 없음| ANS["즉시 답변 반환"]
+    LLM -->|tool_calls 있음| G["도구 호출\n_execute_tools"]
     G --> G1["search_knowledge_base\nRAG 재검색"]
     G --> G2["lookup_cnu_url\n학과 URL 조회"]
     G --> G3["fetch_cnu_page\n페이지 스크래핑"]
@@ -46,66 +49,10 @@ flowchart TD
     G --> G6["web_search_tool\nNaver 뉴스/웹"]
     G --> G7["cnu_menu_tool\n교내 식단"]
 
-    G1 & G2 & G3 & G4 & G5 & G6 & G7 --> F
-    F -->|충분히 답변 가능| H["최종 답변 생성"]
-    H --> I["ChatResponse\n{answer, sources, tool_calls}"]
-```
-
----
-
-## 실행 흐름 (런타임 시퀀스)
-
-```mermaid
-sequenceDiagram
-    actor Client
-    participant Server as FastAPI Server
-    participant chain as run_chain
-    participant Retriever as HybridChromaRetriever
-    participant ChromaDB
-    participant Executor as AgentExecutor
-    participant LLM as ChatOllama<br/>(qwen3:14b)
-    participant Tool as Tools
-
-    Client->>Server: POST /chat<br/>{question, top_k, use_rag}
-
-    alt use_rag = true
-        Server->>chain: run_chain(question, top_k, use_rag=true)
-        chain->>Retriever: invoke(question)
-        par doc_store 검색
-            Retriever->>ChromaDB: similarity_search(question, doc_store)
-            ChromaDB-->>Retriever: docs[]
-        and question_store 검색
-            Retriever->>ChromaDB: similarity_search(question, question_store)
-            ChromaDB-->>Retriever: q_docs[] + doc_ids
-            Retriever->>ChromaDB: get(ids=doc_ids, doc_store)
-            ChromaDB-->>Retriever: docs[]
-        end
-        Retriever-->>chain: top_k Documents (doc_id 기준 병합)
-        chain->>chain: _format_context(docs) → context 텍스트
-    else use_rag = false
-        Server->>chain: run_chain(question, use_rag=false)
-        chain->>chain: context = "(RAG 비활성화)"
-    end
-
-    chain->>Executor: invoke({input, context})
-
-    loop AgentExecutor 반복 (max_iterations ≤ 5)
-        Executor->>LLM: ChatPromptTemplate<br/>{today, context, input, scratchpad}
-        LLM-->>Executor: AIMessage
-
-        alt 도구 호출 결정
-            Executor->>Tool: tool_name(tool_args)
-            Note over Tool: route_time_tool / nearby_places_tool<br/>web_search_tool / cnu_menu_tool<br/>lookup_cnu_url / fetch_cnu_page<br/>search_knowledge_base
-            Tool-->>Executor: 결과 (str)
-            Executor->>Executor: intermediate_steps 기록
-        else 최종 답변 확정
-            Executor-->>chain: {output, intermediate_steps}
-        end
-    end
-
-    chain->>chain: _strip_thinking(output)<br/>_extract_sources(docs)<br/>_extract_tool_calls(steps)
-    chain-->>Server: {answer, sources, tool_calls}
-    Server-->>Client: ChatResponse<br/>{answer, sources, tool_calls, ctx_size}
+    G1 & G2 & G3 & G4 & G5 & G6 & G7 --> SUM["_summarize\n→ findings 추가"]
+    SUM --> F
+    F -->|N 라운드 초과| FORCE["강제 답변 패스\n(is_final=True)"]
+    ANS & FORCE --> H["{answer, sources, tool_calls}"]
 ```
 
 ---
@@ -206,8 +153,9 @@ sequenceDiagram
 | `LLM_TEMPERATURE` | `0.2` | 생성 온도 |
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Ollama 서버 |
 | `SERVER_PORT` | `9000` | FastAPI 포트 |
-| `AGENT_MAX_ITERATIONS` | `5` | 도구 호출 최대 횟수 |
-| `AGENT_VERBOSE` | `false` | AgentExecutor 로그 출력 |
+| `AGENT_MAX_ROUNDS` | `4` | 라운드 기반 루프 최대 라운드 수 (`AGENT_MAX_ITERATIONS`는 deprecated alias) |
+| `ROUND_SUMMARY_MAX_CHARS` | `400` | 라운드 요약 최대 글자 수 |
+| `AGENT_VERBOSE` | `false` | 라운드별 도구 호출 로그 출력 |
 | `NAVER_CLIENT_ID` | — | Naver API 키 |
 | `NAVER_CLIENT_SECRET` | — | Naver API 시크릿 |
 | `DEFAULT_TOP_K` | `5` | RAG 검색 결과 수 |
@@ -246,6 +194,6 @@ conda run -n LangC python chat_cli.py
 | LLM | Ollama (qwen3:14b) via `langchain-ollama` |
 | 임베딩 | BAAI/bge-m3 via `langchain-huggingface` + `sentence-transformers` |
 | 벡터 DB | ChromaDB via `langchain-chroma` |
-| 에이전트 | LangChain `create_tool_calling_agent` + `AgentExecutor` |
+| 에이전트 | 커스텀 `RoundBasedAgent` (N-라운드 명시적 루프, `ChatOllama.bind_tools`) |
 | API 서버 | FastAPI + uvicorn |
 | 환경 | conda `LangC` (Python 3.11) |

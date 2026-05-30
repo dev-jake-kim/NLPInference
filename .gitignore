@@ -22,6 +22,9 @@ build/
 
 # Project-specific
 chroma_db/
+logs/
+enriched.jsonl
+*.gguf
 /tmp/
 
 # Secrets

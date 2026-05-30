@@ -32,6 +32,7 @@ from tools import (
 from vector_store import get_hybrid_retriever
 
 _THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
+_URL_RE = re.compile(r"https?://\S+")
 
 
 def _strip_thinking(text: str) -> str:
@@ -138,6 +139,7 @@ class RoundBasedAgent:
         rag_context: str,
         findings: list[str],
         current_raw: list[dict],
+        all_tool_calls: list[dict],
         is_final: bool = False,
     ) -> str:
         today = date.today().strftime("%Y년 %m월 %d일")
@@ -167,22 +169,51 @@ class RoundBasedAgent:
                 "정보가 부족하면 알고 있는 것만 솔직하게 답하세요."
             )
         else:
+            # P1: track every (tool, args) call across ALL rounds, not just the previous one
+            seen_real = [r for r in all_tool_calls if r.get("tool_name") != _HINT_MARKER]
             already = ""
-            if current_raw:
-                names = list(dict.fromkeys(
-                    r["tool_name"] for r in current_raw
-                    if r.get("tool_name") != _HINT_MARKER
-                ))
-                if names:
-                    already = f"\n이미 호출한 도구: {', '.join(names)} — 동일 인자로 재호출 금지.\n"
+            if seen_real:
+                seen_display: set[str] = set()
+                display_lines: list[str] = []
+                for r in seen_real:
+                    args = r.get("tool_args", {})
+                    args_str = ", ".join(f"{k}={repr(v)[:40]}" for k, v in sorted(args.items()))
+                    line = f"  · {r['tool_name']}({args_str})"
+                    if line not in seen_display:
+                        seen_display.add(line)
+                        display_lines.append(line)
+                already = "\n이미 호출한 도구 (전 라운드 포함, 동일 인자 재호출 금지):\n" + "\n".join(display_lines) + "\n"
+
+            # P2/P3: if previous round found a URL via lookup_cnu_url but it hasn't been fetched yet,
+            # inject a mandatory instruction to call fetch_cnu_page
+            fetched_urls = {
+                r.get("tool_args", {}).get("url", "")
+                for r in all_tool_calls if r.get("tool_name") == "fetch_cnu_page"
+            }
+            unfetched: list[str] = []
+            for r in current_raw:
+                if r.get("tool_name") == "lookup_cnu_url" and "http" in r.get("result_text", ""):
+                    for url in _URL_RE.findall(r["result_text"]):
+                        if url not in fetched_urls:
+                            unfetched.append(url)
+            url_hint = ""
+            if unfetched:
+                url_hint = (
+                    "\n[필수] 이전 라운드에서 아래 URL을 찾았습니다. "
+                    "이번 라운드에서 반드시 fetch_cnu_page를 호출하세요:\n"
+                    + "\n".join(f"  {u}" for u in unfetched[:5]) + "\n"
+                )
+
             parts.append(
                 "\n[지시]\n"
-                "사용 가능한 도구:\n" + _TOOL_DESCRIPTIONS + "\n" + already +
+                "사용 가능한 도구:\n" + _TOOL_DESCRIPTIONS + "\n" + already + url_hint +
                 "\n규칙:\n"
                 "1. [이번 라운드 수집 정보]와 [이전 라운드 조사 결과]에 답변에 필요한 정보가 모두 있으면 "
                 "   도구를 호출하지 말고 즉시 답변하세요.\n"
                 "2. 아직 필요한 정보가 없을 때만 새로운 도구를 호출하세요.\n"
-                "3. 도구 결과가 없거나 찾을 수 없으면 솔직하게 말하세요."
+                "3. 도구 결과가 없거나 찾을 수 없으면 솔직하게 말하세요.\n"
+                "4. lookup_cnu_url로 URL을 찾았으면 반드시 다음 라운드에서 fetch_cnu_page를 호출해 내용을 확인하세요.\n"
+                "5. 연락처·전화번호·이메일은 fetch_cnu_page로 확인한 내용만 제공하세요. 확인되지 않은 연락처는 예시로도 절대 생성하지 마세요."
             )
 
         return "\n".join(parts)
@@ -205,7 +236,7 @@ class RoundBasedAgent:
         except Exception:
             return tool_results[:ROUND_SUMMARY_MAX_CHARS]
 
-    def _execute_tools(self, tool_calls: list, flat_iter_start: int) -> list[dict]:
+    def _execute_tools(self, tool_calls: list, flat_iter_start: int, seen_keys: set) -> list[dict]:
         records: list[dict] = []
         flat_iter = flat_iter_start
         for tc in tool_calls:
@@ -214,11 +245,16 @@ class RoundBasedAgent:
             if not isinstance(args, dict):
                 args = {}
 
-            tool_fn = _TOOL_REGISTRY.get(name)
-            try:
-                out = tool_fn.invoke(args) if tool_fn else f"알 수 없는 도구: {name}"
-            except Exception as exc:
-                out = f"[도구 오류] {exc}"
+            call_key = (name, repr(sorted(args.items())))
+            if call_key in seen_keys:
+                out = f"[중복 차단] {name}을(를) 동일 인자로 이미 실행했습니다. 새 도구나 다른 인자를 사용하세요."
+            else:
+                seen_keys.add(call_key)
+                tool_fn = _TOOL_REGISTRY.get(name)
+                try:
+                    out = tool_fn.invoke(args) if tool_fn else f"알 수 없는 도구: {name}"
+                except Exception as exc:
+                    out = f"[도구 오류] {exc}"
 
             flat_iter += 1
             records.append({
@@ -239,9 +275,10 @@ class RoundBasedAgent:
         prev_round_raw: list[dict] = []
         all_tool_calls: list[dict] = []
         flat_iter = 0
+        seen_call_keys: set = set()
 
         for rnd in range(1, max_rounds + 1):
-            system_content = self._build_system(rag_context, findings, prev_round_raw)
+            system_content = self._build_system(rag_context, findings, prev_round_raw, all_tool_calls)
             messages = [SystemMessage(system_content), HumanMessage(question)]
 
             try:
@@ -267,7 +304,7 @@ class RoundBasedAgent:
                 }
 
             # Execute tools
-            round_records = self._execute_tools(tool_calls, flat_iter)
+            round_records = self._execute_tools(tool_calls, flat_iter, seen_call_keys)
             flat_iter += len(round_records)
             all_tool_calls.extend(round_records)
 
@@ -290,7 +327,7 @@ class RoundBasedAgent:
             findings.append(f"[마지막 라운드 요약] {summary}")
 
         system_content = self._build_system(
-            rag_context, findings, [], is_final=True
+            rag_context, findings, [], all_tool_calls, is_final=True
         )
         messages = [SystemMessage(system_content), HumanMessage(question)]
         try:
