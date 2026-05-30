@@ -40,6 +40,8 @@ SERVER_PORT = int(os.getenv("SERVER_PORT", "9000"))
 NAVER_CLIENT_ID = os.getenv("NAVER_CLIENT_ID", "")
 NAVER_CLIENT_SECRET = os.getenv("NAVER_CLIENT_SECRET", "")
 
-AGENT_MAX_ITERATIONS = int(os.getenv("AGENT_MAX_ITERATIONS", "5"))
+AGENT_MAX_ROUNDS = int(os.getenv("AGENT_MAX_ROUNDS", os.getenv("AGENT_MAX_ITERATIONS", "4")))
+AGENT_MAX_ITERATIONS = AGENT_MAX_ROUNDS  # deprecated alias
 AGENT_VERBOSE = os.getenv("AGENT_VERBOSE", "false").lower() == "true"
+ROUND_SUMMARY_MAX_CHARS = int(os.getenv("ROUND_SUMMARY_MAX_CHARS", "400"))
 USE_RAG = os.getenv("USE_RAG", "true").lower() == "true"
