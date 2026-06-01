@@ -1,15 +1,15 @@
 """realtime_model.py — 실시간 정보 반영 추론.
 
-data/test_realtime.json 읽어 실시간 크롤링/도구로 응답 생성 →
-outputs/realtime_output.json 저장.
+data/test_realtime.json → outputs/realtime_output.json
 """
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-DATA_DIR = Path("data")
-OUTPUTS_DIR = Path("outputs")
+_ROOT = Path(__file__).parent.parent  # 프로젝트 루트
+DATA_DIR = _ROOT / "data"
+OUTPUTS_DIR = _ROOT / "outputs"
 OUTPUTS_DIR.mkdir(exist_ok=True)
 
 

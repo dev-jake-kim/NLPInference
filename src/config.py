@@ -11,7 +11,7 @@ load_dotenv()  # .env → os.environ; 이미 설정된 값은 덮어쓰지 않�
 
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "0")
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent  # src/ 의 부모 = 프로젝트 루트
 RAGDATA_PATH = BASE_DIR / "Ragdata" / "enriched.jsonl"
 ROOT_DATA_PATH = BASE_DIR / "enriched.jsonl"
 
