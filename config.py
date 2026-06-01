@@ -27,7 +27,7 @@ DOC_COLLECTION = os.getenv("DOC_COLLECTION", "doc_store")
 QUESTION_COLLECTION = os.getenv("QUESTION_COLLECTION", "question_store")
 
 EMBEDDING_MODEL_NAME = os.getenv("EMBEDDING_MODEL_NAME", "BAAI/bge-m3")
-EMBEDDING_BATCH_SIZE = int(os.getenv("EMBEDDING_BATCH_SIZE", "8"))
+EMBEDDING_BATCH_SIZE = int(os.getenv("EMBEDDING_BATCH_SIZE", "128"))
 
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
 LLM_MODEL = os.getenv("LLM_MODEL", "qwen3:14b")

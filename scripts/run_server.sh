@@ -33,5 +33,5 @@ EOF
   fi
 fi
 
-exec conda run -n LangC --no-capture-output \
-  uvicorn server:app --host "$HOST" --port "$PORT"
+exec nice -n 10 conda run -n LangC --no-capture-output \
+  uvicorn server:app --host "$HOST" --port "$PORT" --workers 1

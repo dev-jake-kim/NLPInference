@@ -27,14 +27,20 @@ else
   echo "API server not running on port ${PORT}."
 fi
 
-# Ollama
-pids=$(lsof -ti:"$OLLAMA_PORT" 2>/dev/null || true)
-if [ -n "$pids" ]; then
-  echo "Stopping Ollama (port ${OLLAMA_PORT}, PID ${pids})..."
-  kill $pids
+# Ollama — systemd 서비스로 등록돼 있으면 systemctl로 중단, 아니면 프로세스 kill
+if systemctl is-active --quiet ollama 2>/dev/null; then
+  echo "Stopping Ollama (systemd service)..."
+  sudo systemctl stop ollama
   stopped=$((stopped + 1))
 else
-  echo "Ollama not running on port ${OLLAMA_PORT}."
+  pids=$(lsof -ti:"$OLLAMA_PORT" 2>/dev/null || true)
+  if [ -n "$pids" ]; then
+    echo "Stopping Ollama (port ${OLLAMA_PORT}, PID ${pids})..."
+    kill $pids
+    stopped=$((stopped + 1))
+  else
+    echo "Ollama not running on port ${OLLAMA_PORT}."
+  fi
 fi
 
 [ "$stopped" -gt 0 ] && echo "Done." || echo "Nothing to stop."
