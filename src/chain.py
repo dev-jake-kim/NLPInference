@@ -273,6 +273,7 @@ class RoundBasedAgent:
         question: str,
         rag_context: str,
         max_rounds: int = AGENT_MAX_ROUNDS,
+        status_cb: Any = None,  # Callable[[str], None] | None
     ) -> dict[str, Any]:
         findings: list[str] = []
         prev_round_raw: list[dict] = []
@@ -314,6 +315,10 @@ class RoundBasedAgent:
             if AGENT_VERBOSE:
                 names = [r["tool_name"] for r in round_records]
                 print(f"[Round {rnd}/{max_rounds}] tools: {names}")
+            if status_cb:
+                real_names = [r["tool_name"] for r in round_records if r.get("tool_name") != _HINT_MARKER]
+                if real_names:
+                    status_cb(f"🔍 {', '.join(real_names)} 사용 중...")
 
             # Summarize the previous round before overwriting it
             real_prev = [r for r in prev_round_raw if r.get("tool_name") != _HINT_MARKER]
@@ -348,6 +353,7 @@ def run_chain(
     use_rag: bool = USE_RAG,
     model: str | None = None,
     seed: int | None = None,
+    status_cb: Any = None,
 ) -> dict[str, Any]:
     if use_rag:
         docs = get_hybrid_retriever(top_k=top_k).invoke(question)
@@ -356,7 +362,7 @@ def run_chain(
         docs = []
         rag_context = "(RAG 비활성화 — 도구를 사용해 정보를 조회하세요)"
 
-    result = RoundBasedAgent(model=model, seed=seed).run(question, rag_context, max_rounds=AGENT_MAX_ROUNDS)
+    result = RoundBasedAgent(model=model, seed=seed).run(question, rag_context, max_rounds=AGENT_MAX_ROUNDS, status_cb=status_cb)
 
     return {
         "answer": result["answer"],
