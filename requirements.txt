@@ -1,18 +1,40 @@
+# ── 환경 요구사항 ─────────────────────────────────────────────────────────
+# Python 3.10.12
+# torch 2.5.1 설치 명령:
+#   pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu124
+
+# ── PyTorch ───────────────────────────────────────────────────────────────
+torch==2.5.1
+torchvision==0.20.1
+
+# ── FastAPI / 서버 ────────────────────────────────────────────────────────
 fastapi>=0.115,<1
 uvicorn[standard]>=0.30,<1
 pydantic>=2.8,<3
+
+# ── HTTP / 크롤링 ─────────────────────────────────────────────────────────
 requests>=2.32,<3
 beautifulsoup4>=4.12
 python-dotenv>=1.0
 
-# LangChain ecosystem
+# ── LangChain ─────────────────────────────────────────────────────────────
 langchain>=0.3,<1
 langchain-community>=0.3,<1
 langchain-ollama>=0.2,<1
 langchain-chroma>=0.1,<1
 langchain-huggingface>=0.1,<1
 
-# Embeddings & vector DB
+# ── 임베딩 / 벡터 DB ──────────────────────────────────────────────────────
 chromadb>=0.5,<1
-torch>=2.3
 sentence-transformers>=3.0
+transformers>=4.40
+
+# ── UI ────────────────────────────────────────────────────────────────────
+gradio>=4.0
+
+# ── OpenAI 호환 클라이언트 (eval/judge.py) ────────────────────────────────
+openai>=1.0
+
+# ── Jupyter (classifier.ipynb) ────────────────────────────────────────────
+jupyter
+ipykernel
