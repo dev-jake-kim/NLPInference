@@ -124,12 +124,13 @@ class RoundBasedAgent:
       N exceeded → forced ANSWER (never give up)
     """
 
-    def __init__(self) -> None:
+    def __init__(self, model: str | None = None, seed: int | None = None) -> None:
         llm = ChatOllama(
-            model=LLM_MODEL,
+            model=model or LLM_MODEL,
             temperature=LLM_TEMPERATURE,
             num_ctx=LLM_NUM_CTX,
             timeout=LLM_TIMEOUT_SECONDS,
+            **({"seed": seed} if seed is not None else {}),
         )
         self._llm_with_tools = llm.bind_tools(_TOOLS)
         self._llm = llm  # no tools — for summarize and forced answer
@@ -343,6 +344,8 @@ def run_chain(
     question: str,
     top_k: int = DEFAULT_TOP_K,
     use_rag: bool = USE_RAG,
+    model: str | None = None,
+    seed: int | None = None,
 ) -> dict[str, Any]:
     if use_rag:
         docs = get_hybrid_retriever(top_k=top_k).invoke(question)
@@ -351,7 +354,7 @@ def run_chain(
         docs = []
         rag_context = "(RAG 비활성화 — 도구를 사용해 정보를 조회하세요)"
 
-    result = RoundBasedAgent().run(question, rag_context, max_rounds=AGENT_MAX_ROUNDS)
+    result = RoundBasedAgent(model=model, seed=seed).run(question, rag_context, max_rounds=AGENT_MAX_ROUNDS)
 
     return {
         "answer": result["answer"],
