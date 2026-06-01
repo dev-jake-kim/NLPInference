@@ -654,4 +654,14 @@ URLS = [
     {"name": "컴퓨터인공지능학부_cse", "url": "https://computer.cnu.ac.kr/computer/community/cse.do"},
     {"name": "컴퓨터인공지능학부_career", "url": "https://computer.cnu.ac.kr/computer/community/career.do"},
     {"name": "컴퓨터인공지능학부_project", "url": "https://computer.cnu.ac.kr/computer/community/project.do"},
+    # ── 취업·진로 지원 ────────────────────────────────────────────────────────
+    {"name": "취업지원본부", "url": "https://career.cnu.ac.kr/"},
+    {"name": "취업지원센터", "url": "https://career.cnu.ac.kr/"},
+    {"name": "취업지원본부_notice", "url": "https://career.cnu.ac.kr/career/board/notice.do"},
+    {"name": "취업지원본부_job", "url": "https://career.cnu.ac.kr/career/board/job.do"},
+    # ── SW·AI 사업단 ──────────────────────────────────────────────────────────
+    {"name": "소프트웨어중심사업단", "url": "https://swuniv.cnu.ac.kr/"},
+    {"name": "소프트웨어중심대학사업단", "url": "https://swuniv.cnu.ac.kr/"},
+    {"name": "SW중심사업단", "url": "https://swuniv.cnu.ac.kr/"},
+    {"name": "소프트웨어중심사업단_notice", "url": "https://swuniv.cnu.ac.kr/swuniv/board/notice.do"},
 ]

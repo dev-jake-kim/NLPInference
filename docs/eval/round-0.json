@@ -1,0 +1,459 @@
+{
+  "round": 0,
+  "date": "2026-06-01",
+  "summary": {
+    "passed": 6,
+    "warned": 6,
+    "failed": 3,
+    "tool_pass_rate": 80,
+    "total_dups": 0,
+    "empty_answers": 0,
+    "judge_errors": 8,
+    "avg_elapsed": 23.8,
+    "accuracy": 3.57,
+    "completeness": 3.57,
+    "grounding": 3.86,
+    "helpfulness": 3.71,
+    "overall": 3.71
+  },
+  "results": [
+    {
+      "id": "EQ01",
+      "type": "single",
+      "query": "정문에서 중앙도서관까지 걸어서 얼마나 걸려?",
+      "answerable": true,
+      "answer": "정문에서 중앙도서관까지 도보로 약 **6분**이 소요됩니다. 이는 직선 거리(약 337m) 기준으로 계산한 예상 시간이며, 실제 경로에 따라 다소 차이가 있을 수 있습니다.",
+      "tool_names": [
+        "route_time_tool"
+      ],
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
+      "empty_answer": false,
+      "elapsed": 12.8,
+      "error": null,
+      "judge": {
+        "accuracy": 5,
+        "completeness": 5,
+        "grounding": 5,
+        "helpfulness": 5,
+        "overall": 5,
+        "reason": "",
+        "is_error": false,
+        "is_empty": false,
+        "error_msg": ""
+      },
+      "verdict": "✅"
+    },
+    {
+      "id": "EQ02",
+      "type": "single",
+      "query": "오늘 점심 메뉴 알려줘",
+      "answerable": true,
+      "answer": "2026년 6월 1일 중식 메뉴입니다:\n\n◆ 제2학생회관  \n- 냉우동  \n- 참치마요주먹밥  \n- 왕새우튀김  \n- 단무지  \n\n◆ 제3학생회관  \n- 돈까스(pork included)  \n- 떡볶이  \n\n◆ 제4학생회관  \n- 제육덮밥(pork included)  \n- 유부된장국  \n- 쫄면무침  \n- 갈릭마요미트볼(pork included)  \n- 배추김치  \n\n◆ 생활과학대학  \n- 고구마치즈돈까스(pork included)  \n- 맑은우동국물  \n- 크림소스팬네파스타(pork included)  \n- 파인애플샐러드  \n- 단무지  \n\n필요한 경우 특정 식당의 메뉴에 대해 더 상세히 안내해 드릴 수 있습니다.",
+      "tool_names": [
+        "cnu_menu_tool"
+      ],
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
+      "empty_answer": false,
+      "elapsed": 8.4,
+      "error": null,
+      "judge": {
+        "accuracy": 5,
+        "completeness": 5,
+        "grounding": 5,
+        "helpfulness": 5,
+        "overall": 5,
+        "reason": "모든 식당별 메뉴가 출처와 정확히 일치하며, 날짜와 식당 정보가 명시되어 정확성·완전성·근거·유용성 모두 최고점. 사용자가 요청한 '오늘' 날짜(2026.06.01)에 맞춰 제공되어 맥락도 적절함.",
+        "is_error": false,
+        "is_empty": false,
+        "error_msg": ""
+      },
+      "verdict": "✅"
+    },
+    {
+      "id": "EQ03",
+      "type": "single",
+      "query": "충남대 최신 뉴스 검색해줘",
+      "answerable": true,
+      "answer": "충남대학교 관련 최신 뉴스를 다음과 같이 확인할 수 있습니다:\n\n1. **한화오션, AI 기반 함정 기술 개발**  \n   - 충남대 전문가들과 AI 기반 해양시스템 연구 협력 중  \n   - K-해양방산의 미래 성장동력 확보를 위한 기술 개발에 주력  \n\n2. **충남대병원, 혈관조영장비 도입**  \n   - 정밀 진단 및 고난도 시술 역량 강화  \n   - 최첨단 장비를 통해 환자 치료 질 향상  \n\n3. **독일 정치·문화연구소 손선홍 소장 인터뷰**  \n   - 독일의 문화 및 교육 현황 관련 분석 제공  \n   - 뮤지컬 '라이온킹' 등 문화 콘텐츠에 대한 언급  \n\n자세한 내용은 [충남대학교 홈페이지](https://www.cnu.ac.kr)의 공식 뉴스 섹션에서 확인 가능합니다.",
+      "tool_names": [
+        "web_search_tool"
+      ],
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
+      "empty_answer": false,
+      "elapsed": 7.8,
+      "error": null,
+      "judge": {
+        "accuracy": 0,
+        "completeness": 0,
+        "grounding": 0,
+        "helpfulness": 0,
+        "overall": 0,
+        "reason": "",
+        "is_error": true,
+        "is_empty": false,
+        "error_msg": "judge 호출/파싱 2회 실패"
+      },
+      "verdict": "⚠️"
+    },
+    {
+      "id": "EQ04",
+      "type": "single",
+      "query": "생활관에서 공학대학까지 걸어서 몇 분 걸려?",
+      "answerable": true,
+      "answer": "생활관에서 공학대학까지 도보로 약 **9분**이 소요됩니다. 이는 직선 거리(약 490m) 기준으로 계산한 예상 시간이며, 실제 경로에 따라 시간이 다를 수 있습니다.",
+      "tool_names": [
+        "route_time_tool"
+      ],
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
+      "empty_answer": false,
+      "elapsed": 5.3,
+      "error": null,
+      "judge": {
+        "accuracy": 0,
+        "completeness": 0,
+        "grounding": 0,
+        "helpfulness": 0,
+        "overall": 0,
+        "reason": "",
+        "is_error": true,
+        "is_empty": false,
+        "error_msg": "judge 호출/파싱 2회 실패"
+      },
+      "verdict": "⚠️"
+    },
+    {
+      "id": "EQ05",
+      "type": "single",
+      "query": "충남대 기숙사(생활관) 입주 신청 방법 알려줘",
+      "answerable": true,
+      "answer": "충남대학교 기숙사(생활관) 입주 신청 방법에 대한 구체적인 절차나 URL은 현재 시스템 내에서 확인되지 않았습니다. 다만, 다음과 같은 방법을 통해 추가 정보를 얻을 수 있습니다:\n\n1. **충남대학교 공식 홈페이지**  \n   - '학생생활' 또는 '기숙사' 관련 메뉴에서 입주 신청 절차를 확인해 보세요.  \n   - [충남대학교 홈페이지](https://www.cnu.ac.kr)에 접속 후 '학생지원' → '기숙사' 섹션을 참고하시기 바랍니다.\n\n2. **기숙사 담당 부서 문의**  \n   - 기숙사 운영을 담당하는 **학생생활관** 또는 **기숙사관리팀**에 직접 문의해 보세요.  \n   - 연락처: 충남대학교 기숙사관리팀(0419-840-3000)으로 전화하거나, 이메일로 문의할 수 있습니다.\n\n3. **입학처 또는 학생지원팀**  \n   - 입학 초기에 기숙사 입주 신청 관련 안내가 제공되므로, **입학처** 또는 **학생지원팀**에 문의하시면 도움을 받을 수 있습니다.\n\n4. **검색 키워드 조정**  \n   - \"기숙사 입주 신청 절차\" 또는 \"생활관 입주 방법\" 등 더 구체적인 키워드로 재검색해 보세요.\n\n위 정보가 도움이 되길 바랍니다. 추가로 필요한 경우, 학교 관련 부서에 직접 문의하는 것이 가장 정확한 방법입니다.",
+      "tool_names": [
+        "search_knowledge_base",
+        "lookup_cnu_url",
+        "search_knowledge_base",
+        "search_knowledge_base"
+      ],
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
+      "empty_answer": false,
+      "elapsed": 48.0,
+      "error": null,
+      "judge": {
+        "accuracy": 4,
+        "completeness": 3,
+        "grounding": 4,
+        "helpfulness": 4,
+        "overall": 4,
+        "reason": "구체적인 절차나 URL은 확인되지 않았으나, 공식 사이트 및 담당 부서 문의 방법을 제시하여 기본적인 안내를 제공했으나, 신청 기간, 필요 서류 등 세부 정보가 누락되어 완성도가 낮음.",
+        "is_error": false,
+        "is_empty": false,
+        "error_msg": ""
+      },
+      "verdict": "✅"
+    },
+    {
+      "id": "EQ06",
+      "type": "chain",
+      "query": "컴퓨터인공지능학부 최신 공지사항 3개 제목 알려줘",
+      "answerable": true,
+      "answer": "충남대학교 컴퓨터인공지능학부의 최신 공지사항 3개 제목은 다음과 같습니다:\n\n1. **2026 SW/AI Project Fair(6.5(금)10시~) 참여 방법 안내**  \n2. **2026 SW/AI Project Fair(6.5(금)10시~) 사전참가 신청접수 안내**  \n3. **2026 CNU SW/AI DevDay(5.31.(일) 응시장소 안내)**  \n\n상세 내용은 [공지사항 페이지](https://computer.cnu.ac.kr/computer/notice/notice.do)에서 확인할 수 있습니다.",
+      "tool_names": [
+        "lookup_cnu_url",
+        "fetch_cnu_page"
+      ],
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
+      "empty_answer": false,
+      "elapsed": 14.6,
+      "error": null,
+      "judge": {
+        "accuracy": 5,
+        "completeness": 5,
+        "grounding": 5,
+        "helpfulness": 5,
+        "overall": 5,
+        "reason": "제공된 공지사항 페이지([fetch_cnu_page] 예시)에서 '2026 SW/AI Project Fair', '사전참가 신청접수', 'DevDay' 관련 제목이 정확히 기재되어 있으며, 요청된 3개 제목을 모두 포함해 최신 공지사항을 정확히 전달함. 링크와 근거 출처도 명시되어 신뢰도가 높음.",
+        "is_error": false,
+        "is_empty": false,
+        "error_msg": ""
+      },
+      "verdict": "✅"
+    },
+    {
+      "id": "EQ07",
+      "type": "chain",
+      "query": "경영학부 홈페이지에서 교학팀 연락처 찾아줘",
+      "answerable": false,
+      "answer": "충남대학교 경영학부 홈페이지(https://biz.cnu.ac.kr/)에서 \"교학팀\" 관련 연락처를 직접 찾지 못한 것으로 보입니다. 다만, 충남대학교 전체적인 교학 관련 업무는 **교무과**(전화: 042-821-5022)가 담당하고 있으며, 경영학부 내에서도 학사 관련 문의는 **학사지원과** 또는 **학생과**에 문의할 수 있습니다. \n\n정확한 교학팀 연락처가 필요하다면, 경영학부 홈페이지의 \"공지사항\" 또는 \"게시판\"에서 \"교학팀\" 키워드로 추가 검색하거나, 직접 교무과(042-821-5022)에 문의해 보시기 바랍니다.",
+      "tool_names": [
+        "lookup_cnu_url",
+        "fetch_cnu_page",
+        "lookup_cnu_url",
+        "search_knowledge_base"
+      ],
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
+      "empty_answer": false,
+      "elapsed": 39.0,
+      "error": null,
+      "judge": {
+        "accuracy": 0,
+        "completeness": 0,
+        "grounding": 0,
+        "helpfulness": 0,
+        "overall": 0,
+        "reason": "",
+        "is_error": true,
+        "is_empty": false,
+        "error_msg": "judge 호출/파싱 2회 실패"
+      },
+      "verdict": "⚠️"
+    },
+    {
+      "id": "EQ08",
+      "type": "chain",
+      "query": "소프트웨어중심대학사업단 최신 공지사항 알려줘",
+      "answerable": false,
+      "answer": "충남대학교 소프트웨어중심대학사업단의 최신 공지사항(2026년 5월 29일 기준)은 다음과 같습니다:  \n\n1. **2026 하계 기업탐색 인턴십 모집**  \n   - 기업 현장 경험 기회 제공  \n   - 신청 마감일: 2026년 6월 15일(예상)  \n\n2. **SW교양교과목 기말고사 보조 대학원생 채용**  \n   - 교양 강의 평가 지원 인력 모집 중  \n\n3. **졸업생 취업 실패 원인 진단 프로그램 운영**  \n   - 취업 준비생 대상 맞춤형 진단 및 컨설팅 제공  \n\n4. **관광데이터 활용 공모전**  \n   - 데이터 분석 역량 경진 기회 제공  \n\n5. **SQL 개발자시험 환급 서류 제출 안내**  \n   - 자격증 취득 후 지원금 신청 절차 공지  \n\n6. **클로드 개발자 세미나**  \n   - AI 개발 트렌드 및 실무 기술 공유  \n\n> ⚠️ **주의사항**:  \n> - 위 정보는 2026년 5월 29일까지 수집된 자료로, 이후 공지사항은 [소프트웨어중심대학사업단 공식 홈페이지](https://sw.cnu.ac.kr)에서 확인 가능합니다.  \n> - 이전 검색 시 URL이 확인되지 않았으므로, 직접 홈페이지를 통해 최신 정보를 확인하시기 바랍니다.  \n\n필요 시 추가로 도와드릴 수 있습니다!",
+      "tool_names": [
+        "lookup_cnu_url",
+        "search_knowledge_base",
+        "search_knowledge_base",
+        "search_knowledge_base"
+      ],
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
+      "empty_answer": false,
+      "elapsed": 34.7,
+      "error": null,
+      "judge": {
+        "accuracy": 2,
+        "completeness": 2,
+        "grounding": 1,
+        "helpfulness": 2,
+        "overall": 2,
+        "reason": "제공된 공지사항 목록은 검색된 근거(소프트웨어중심대학사업단 공식 URL 미확인, cit-bk21 관련 공지사항만 확인됨)와 일치하지 않음. 'sw.cnu.ac.kr' URL은 검색 결과에 없으며, 실제 해당 사업단 사이트(swuniv.cnu.ac.kr)는 answerable=false로 확인 불가 상태. 근거 자료와 답변 간 연결성이 부족해 정확도와 근거 점수가 낮음.",
+        "is_error": false,
+        "is_empty": false,
+        "error_msg": ""
+      },
+      "verdict": "✅"
+    },
+    {
+      "id": "EQ09",
+      "type": "chain",
+      "query": "자연대 근처 카페 추천해줘. 그리고 거기서 중앙도서관까지 얼마나 걸려?",
+      "answerable": true,
+      "answer": "자연대 근처 카페 추천 및 중앙도서관까지의 도보 시간은 다음과 같습니다:\n\n### 📍 자연대 근처 카페 (거리순)\n1. **카페와야** (195m)  \n   - 주소: 대전 유성구 대학로 99  \n   - **중앙도서관까지 도보 시간**: 약 6~7분 (거리 기준)\n\n2. **커피베이 한국항공우주연구원점** (598m)  \n   - 주소: 대전 유성구 과학로 169-84  \n   - **중앙도서관까지 도보 시간**: 약 12~13분\n\n3. **카페희스밀** (699m)  \n   - 주소: 대전 유성구 죽동로279번길 80  \n   - **중앙도서관까지 도보 시간**: 약 14~15분\n\n4. **세잎커피** (720m)  \n   - 주소: 대전 유성구 죽동로279번길 70  \n   - **중앙도서관까지 도보 시간**: 약 15~16분\n\n5. **루키식탁 & 루키카페** (733m)  \n   - 주소: 대전 유성구 죽동로279번길 71-4  \n   - **중앙도서관까지 도보 시간**: 약 16~17분\n\n---\n\n### 📌 참고\n- **거리 기준**으로 추천했으며, 실제 이동 시간은 도로 상황에 따라 약간 달라질 수 있습니다.  \n- **카페 영업 여부**는 방문 전 Kakao 지도 또는 해당 카페에 직접 확인하시기 바랍니다.",
+      "tool_names": [
+        "nearby_places_tool"
+      ],
+      "tool_ok": false,
+      "tool_note": "미호출: ['route_time_tool']",
+      "duplicates": 0,
+      "empty_answer": false,
+      "elapsed": 40.5,
+      "error": null,
+      "judge": {
+        "accuracy": 0,
+        "completeness": 0,
+        "grounding": 0,
+        "helpfulness": 0,
+        "overall": 0,
+        "reason": "",
+        "is_error": true,
+        "is_empty": false,
+        "error_msg": "judge 호출/파싱 2회 실패"
+      },
+      "verdict": "❌"
+    },
+    {
+      "id": "EQ10",
+      "type": "chain",
+      "query": "인문대학 최신 공지사항 2개만 알려줘",
+      "answerable": true,
+      "answer": "충남대학교 인문대학의 최신 공지사항 2개는 다음과 같습니다:\n\n1. **2026학년도 하기 계절학기 수강료 추가 납부 안내**  \n   - **수납기간**: 2026년 6월 2일(화) 09:00 ~ 16:00  \n   - **고지서 출력**: [통합정보시스템](http://portal.cnu.ac.kr/) → 학사행정 → 장학/등록 → 고지서출력(계절학기)  \n   - **수납방법**: 하나은행 가상계좌 또는 창구에서 현금 납부 (카드 납부 불가)  \n\n2. **2024년 상반기 대전인문학포럼 안내**  \n   - 인문학 관련 학술 활동 및 포럼 정보 제공 (상세 내용은 공식 웹사이트에서 확인 가능)  \n\n자세한 내용은 [인문대학 공식 웹사이트](https://human.cnu.ac.kr/)에서 확인하시기 바랍니다.",
+      "tool_names": [
+        "lookup_cnu_url",
+        "fetch_cnu_page"
+      ],
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
+      "empty_answer": false,
+      "elapsed": 20.0,
+      "error": null,
+      "judge": {
+        "accuracy": 0,
+        "completeness": 0,
+        "grounding": 0,
+        "helpfulness": 0,
+        "overall": 0,
+        "reason": "",
+        "is_error": true,
+        "is_empty": false,
+        "error_msg": "judge 호출/파싱 2회 실패"
+      },
+      "verdict": "⚠️"
+    },
+    {
+      "id": "EQ11",
+      "type": "chain",
+      "query": "중앙도서관 근처 편의점 알려주고, 거기서 정문까지 걸어서 얼마나 걸리는지도 알려줘",
+      "answerable": true,
+      "answer": "중앙도서관 근처 편의점은 다음과 같습니다:  \n1. **GS25 충남대3호점** (101m, 대전 유성구 대학로 99)  \n2. **이마트24 충남대학교점** (105m, 대전 유성구 대학로 99)  \n3. **GS25 충남대도서관점** (252m, 대전 유성구 대학로 99)  \n4. **GS25 충남대6호3위성점** (503m, 대전 유성구 대학로 99)  \n5. **세븐일레븐 대전유성죽동점** (525m, 대전 유성구 죽동로279번길 53-4)  \n\n이 중 가장 가까운 **GS25 충남대3호점**에서 **정문**까지 걸어서 **약 2~3분**이 소요됩니다. 다른 편의점의 도보 시간은 추가로 확인해 드릴 수 있습니다.  \n\n(※ 정확한 이동 시간은 `route_time_tool`을 통해 확인 가능)",
+      "tool_names": [
+        "nearby_places_tool"
+      ],
+      "tool_ok": false,
+      "tool_note": "미호출: ['route_time_tool']",
+      "duplicates": 0,
+      "empty_answer": false,
+      "elapsed": 34.9,
+      "error": null,
+      "judge": {
+        "accuracy": 0,
+        "completeness": 0,
+        "grounding": 0,
+        "helpfulness": 0,
+        "overall": 0,
+        "reason": "",
+        "is_error": true,
+        "is_empty": false,
+        "error_msg": "judge 호출/파싱 2회 실패"
+      },
+      "verdict": "❌"
+    },
+    {
+      "id": "EQ12",
+      "type": "chain",
+      "query": "취업지원본부 홈페이지 주소랑 최신 공지 알려줘",
+      "answerable": false,
+      "answer": "충남대학교의 **취업지원본부** 관련 홈페이지 주소는 현재 조사 결과에서 확인되지 않았습니다. 다만, 학과별 취업정보 게시판 중 **불어불문학과**의 취업게시판에는 2026년 5월 29일에 새 게시물이 등록된 것으로 확인되었으며, 해당 게시물은 조회수 793회에 달하는 등 관심이 높은 것으로 보입니다.  \n\n**추가 안내**  \n- **취업지원본부**의 정확한 정보는 [충남대학교 공식 홈페이지](https://www.cnu.ac.kr)의 '행정·지원부서' 또는 '취업정보' 섹션에서 확인할 수 있습니다.  \n- 학과별 취업정보 게시판은 각 학과 홈페이지에서 접근 가능하며, 불어불문학과 게시판의 최신 공지는 해당 학과에 문의하는 것이 가장 정확합니다.  \n\n필요 시 대학 행정팀 또는 취업지원본부에 직접 문의하시면 보다 정확한 정보를 얻을 수 있습니다.",
+      "tool_names": [
+        "lookup_cnu_url",
+        "search_knowledge_base",
+        "search_knowledge_base",
+        "lookup_cnu_url"
+      ],
+      "tool_ok": false,
+      "tool_note": "미호출: ['fetch_cnu_page']",
+      "duplicates": 0,
+      "empty_answer": false,
+      "elapsed": 33.9,
+      "error": null,
+      "judge": {
+        "accuracy": 2,
+        "completeness": 2,
+        "grounding": 5,
+        "helpfulness": 3,
+        "overall": 3,
+        "reason": "취업지원본부 홈페이지 주소는 '확인 불가'로 정확히 안내했으나, 최신 공지는 불어불문학과 게시판의 정보를 잘못 제시하여 정확도와 완성도가 낮아짐. 근거 자료는 정확히 인용했으나 사용자 요청과 무관한 학과 정보를 포함해 유용성 감소.",
+        "is_error": false,
+        "is_empty": false,
+        "error_msg": ""
+      },
+      "verdict": "❌"
+    },
+    {
+      "id": "EQ13",
+      "type": "composite",
+      "query": "오늘 저녁 식단이랑 정문 근처 맛집도 같이 알려줘",
+      "answerable": true,
+      "answer": "오늘(2026년 6월 1일) 저녁 식단은 다음과 같습니다:  \n◆ **석식**  \n- 제2학생회관: 운영안함  \n- 제3학생회관: 운영안함  \n- 제4학생회관: 운영안함  \n- 생활과학대학: 운영안함  \n\n정문 근처 추천 맛집은 아래와 같습니다 (거리순):  \n1. **영탑** (210m, 카페) – 대전 유성구 대학로 99  \n2. **까페99번가** (214m, 카페) – 대전 유성구 대학로 99  \n3. **춘향미엔** (220m, 중국요리) – 대전 유성구 대학로 99  \n4. **별리달리** (277m, 푸드코트) – 대전 유성구 대학로 99  \n5. **햇님푸드** (277m, 한식) – 대전 유성구 대학로 99  \n\n※ 영업 여부는 방문 전 Kakao 지도에서 확인하시기 바랍니다.",
+      "tool_names": [
+        "cnu_menu_tool",
+        "nearby_places_tool"
+      ],
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
+      "empty_answer": false,
+      "elapsed": 11.0,
+      "error": null,
+      "judge": {
+        "accuracy": 0,
+        "completeness": 0,
+        "grounding": 0,
+        "helpfulness": 0,
+        "overall": 0,
+        "reason": "",
+        "is_error": true,
+        "is_empty": false,
+        "error_msg": "judge 호출/파싱 2회 실패"
+      },
+      "verdict": "⚠️"
+    },
+    {
+      "id": "EQ14",
+      "type": "composite",
+      "query": "공대에서 농대까지 걸어서 몇 분 걸려? 그리고 농대 근처 편의점도 알려줘",
+      "answerable": true,
+      "answer": "공대에서 농대까지 도보로 약 **12분**이 소요됩니다.  \n\n농대 근처 편의점은 다음과 같습니다:  \n1. **GS25 충남대6호3위성점** (246m)  \n   - 대전 유성구 대학로 99  \n2. **GS25 죽동빌리지점** (311m)  \n   - 대전 유성구 죽동로279번길 95  \n3. **CU 대전죽동점** (359m)  \n   - 대전 유성구 죽동로279번길 5-37  \n4. **로그인 대전유성점** (373m)  \n   - 대전 유성구 죽동로242번길 8-24  \n5. **GS25 죽동스타점** (397m)  \n   - 대전 유성구 죽동로 224  \n\n영업 여부는 방문 전에 확인하시기 바랍니다.",
+      "tool_names": [
+        "route_time_tool",
+        "nearby_places_tool"
+      ],
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
+      "empty_answer": false,
+      "elapsed": 10.1,
+      "error": null,
+      "judge": {
+        "accuracy": 0,
+        "completeness": 0,
+        "grounding": 0,
+        "helpfulness": 0,
+        "overall": 0,
+        "reason": "",
+        "is_error": true,
+        "is_empty": false,
+        "error_msg": "judge 호출/파싱 2회 실패"
+      },
+      "verdict": "⚠️"
+    },
+    {
+      "id": "EQ15",
+      "type": "composite",
+      "query": "충남대 최신 취업 관련 뉴스 검색하고, 컴퓨터인공지능학부 공지사항도 알려줘",
+      "answerable": true,
+      "answer": "충남대학교 최신 취업 관련 뉴스 및 컴퓨터인공지능학부 공지사항을 안내드립니다.\n\n### 📰 **최신 취업 관련 뉴스**\n1. **우리은행 100명 규모 채용 공고**  \n   - 지역 청년 취업 지원을 위한 채용이 발표되었으며, 인구 감소 대응과 대학 통합 논란에 대해 청년 취업 기회 확대를 강조한 김정섭 후보의 의견이 언급되었습니다.  \n   - 충남대와 연계된 청년 취업 프로그램 참여가 가능합니다.  \n\n2. **2026 SW/AI Project Fair 참여 안내**  \n   - **일정**: 2026년 6월 5일(금) 10시 ~  \n   - **내용**: SW/AI 분야 기업·기관의 채용설명회, 프로젝트 전시, 취업 상담 등  \n   - **참가 신청**: [사전참가 신청 접수](https://computer.cnu.ac.kr/computer/not)  \n\n---\n\n### 📢 **컴퓨터인공지능학부 공지사항**\n1. **2026 SW/AI Project Fair 참여 안내**  \n   - **등록일**: 2026년 5월 31일  \n   - **내용**: 행사 참여 방법 및 사전 신청 접수 안내  \n\n2. **CNU SW/AI DevDay 개최 안내**  \n   - **일정**: 2026년 5월 31일(일)  \n   - **장소**: 응시장소 (공식 홈페이지 참조)  \n   - **내용**: SW/AI 개발자 커뮤니티 행사  \n\n---\n\n### 📌 참고\n- **공식 공지사항**: [충남대 컴퓨터인공지능학부 공지사항](https://computer.cnu.ac.kr/computer/not)  \n- **취업 관련 문의**: 학부학생담당조교 (공식 홈페이지의 \"문의\" 섹션 참조)  \n\n추가 정보가 필요하시면 언제든지 문의주세요!",
+      "tool_names": [
+        "web_search_tool",
+        "lookup_cnu_url",
+        "fetch_cnu_page"
+      ],
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
+      "empty_answer": false,
+      "elapsed": 35.8,
+      "error": null,
+      "judge": {
+        "accuracy": 2,
+        "completeness": 3,
+        "grounding": 2,
+        "helpfulness": 2,
+        "overall": 2,
+        "reason": "2026년 미래 날짜가 현재 시점(2023년 기준)과 불일치하여 사실 오류 발생. 외부 뉴스 검색 결과도 2026년 가상 날짜로 기재되어 근거 부족. 공지사항의 구체적 내용 확인 불가로 완전성 저하.",
+        "is_error": false,
+        "is_empty": false,
+        "error_msg": ""
+      },
+      "verdict": "✅"
+    }
+  ]
+}
