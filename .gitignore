@@ -27,6 +27,15 @@ enriched.jsonl
 *.gguf
 /tmp/
 
+# 모델 바이너리 (재생성 가능)
+model/encoder_model/
+model/tfidf_model.pkl
+model/llm_cache.json
+
+# 분석 출력 (재생성 가능)
+outputs/result.csv
+docs/classifier_improvement.md
+
 # Secrets
 .env
 

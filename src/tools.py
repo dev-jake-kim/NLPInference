@@ -3,7 +3,8 @@ from __future__ import annotations
 import logging
 import math
 from dataclasses import dataclass, field
-from datetime import date as _date
+import re as _re
+from datetime import date as _date, datetime as _datetime, timedelta as _timedelta
 from functools import lru_cache
 from typing import Any
 
@@ -188,8 +189,8 @@ class MenuResult:
 
     def to_text(self) -> str:
         if not self.meals:
-            return f"{self.date_str} 식단 정보를 찾을 수 없습니다. ({self.note})"
-        lines = [f"[충남대학교 식단 — {self.date_str}]"]
+            return "식단 정보를 찾을 수 없습니다."
+        lines = ["[충남대학교 식단]"]
         for meal_type, cafeterias in self.meals.items():
             lines.append(f"\n◆ {meal_type}")
             for cafe, items in cafeterias.items():
@@ -363,14 +364,98 @@ def web_search_tool(query: str, search_type: str = "web") -> str:
     ).to_text()
 
 
+def _clamp_to_current_week(date_str: str) -> tuple[str, bool]:
+    """date_str(YYYY.MM.DD)을 이번 주 같은 요일로 클램프. (clamped_str, was_clamped) 반환."""
+    d = _datetime.strptime(date_str, "%Y.%m.%d").date()
+    today = _date.today()
+    week_monday = today - _timedelta(days=today.weekday())
+    week_sunday = week_monday + _timedelta(days=6)
+    if week_monday <= d <= week_sunday:
+        return date_str, False
+    clamped = week_monday + _timedelta(days=d.weekday())
+    return clamped.strftime("%Y.%m.%d"), True
+
+
+_DORM_MEAL_MAP = {"아침": "조식", "점심": "중식", "저녁": "석식"}
+_ALLERGEN_RE = _re.compile(r"\s+[\d,]+$")
+_ORIGIN_RE = _re.compile(r"\[.*?\]")
+_KOREAN_RE = _re.compile(r"[가-힣]")
+_SECTION_RE = _re.compile(r"^메인[AC]")
+
+
+def _fetch_dorm_menu(date_str: str) -> dict[str, dict[str, list[str]]]:
+    """생활관 식단 크롤링. date_str은 YYYY.MM.DD 형식."""
+    dt_hyphen = date_str.replace(".", "-")
+    url = f"https://dorm.cnu.ac.kr/html/kr/sub04/sub04_040301.html?dt={dt_hyphen}#tab"
+    logger.debug("_fetch_dorm_menu | GET %s", url)
+    try:
+        resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0 (compatible; CNU-chatbot/1.0)"}, timeout=10)
+    except requests.RequestException as exc:
+        logger.warning("_fetch_dorm_menu | 요청 실패: %s", exc)
+        return {}
+    if resp.status_code >= 400:
+        logger.warning("_fetch_dorm_menu | HTTP %d", resp.status_code)
+        return {}
+
+    resp.encoding = "utf-8"
+    soup = BeautifulSoup(resp.text, "html.parser")
+    table = soup.find("table", class_="diet_table")
+    if not table:
+        logger.warning("_fetch_dorm_menu | diet_table 없음")
+        return {}
+
+    headers = [th.get_text(strip=True) for th in table.find("thead").find_all("th")]
+    tds = table.find("tbody").find("tr").find_all("td")
+
+    result: dict[str, dict[str, list[str]]] = {}
+    for col_idx, header in enumerate(headers):
+        meal_ko = _DORM_MEAL_MAP.get(header)
+        if not meal_ko or col_idx >= len(tds):
+            continue
+        td = tds[col_idx]
+        section_a: list[str] = []
+        section_c: list[str] = []
+        current: list[str] = section_a  # 첫 섹션은 메인A
+
+        for line in td.get_text("\n").split("\n"):
+            line = line.strip()
+            if not line:
+                continue
+            if not _KOREAN_RE.search(line):
+                continue
+            if _SECTION_RE.match(line):
+                # 메인A 이후 → 메인C 전환
+                if "C" in line:
+                    current = section_c
+                else:
+                    current = section_a
+                continue
+            line = _ALLERGEN_RE.sub("", line)
+            line = _ORIGIN_RE.sub("", line).strip()
+            if line and _KOREAN_RE.search(line):
+                current.append(line)
+
+        result[meal_ko] = {
+            "생활관(메인A)": section_a,
+            "생활관(메인C)": section_c,
+        }
+
+    logger.debug("_fetch_dorm_menu | 파싱 완료 meals=%s", list(result.keys()))
+    return result
+
+
 @tool
 def cnu_menu_tool(date_str: str = "", meal_type: str = "") -> str:
-    """충남대학교 교내 식당의 오늘 또는 특정 날짜 식단을 조회합니다.
+    """충남대학교 교내 식당 및 생활관의 오늘 또는 특정 날짜 식단을 조회합니다.
     date_str: 조회할 날짜 (YYYY.MM.DD 형식, 빈 문자열이면 오늘)
-    meal_type: 조식/중식/석식 중 하나 (빈 문자열이면 전체)"""
+    meal_type: 조식 / 중식 / 석식 중 하나, 빈 문자열이면 전체 반환"""
     if not date_str:
         date_str = _date.today().strftime("%Y.%m.%d")
-    logger.debug("cnu_menu_tool | IN  date=%r  meal_type=%r", date_str, meal_type)
+
+    date_str, was_clamped = _clamp_to_current_week(date_str)
+    _ = was_clamped  # 클램프 여부는 LLM에게 노출하지 않음
+
+    logger.debug("cnu_menu_tool | IN  date=%r  meal_type=%r  clamped=%s", date_str, meal_type, was_clamped)
 
     try:
         response = requests.post(
@@ -437,7 +522,13 @@ def cnu_menu_tool(date_str: str = "", meal_type: str = "") -> str:
                 items = [] if "운영안함" in text else ([text] if text else [])
             meals[current_meal][available_cafeterias[idx]] = items
 
-    if meal_type:
+    # 생활관 식단 병합
+    dorm = _fetch_dorm_menu(date_str)
+    for meal_key, cafes in dorm.items():
+        meals.setdefault(meal_key, {}).update(cafes)
+
+    _VALID_MEAL_TYPES = {"조식", "중식", "석식"}
+    if meal_type and meal_type in _VALID_MEAL_TYPES:
         meals = {k: v for k, v in meals.items() if k == meal_type}
 
     logger.debug("cnu_menu_tool | 파싱 완료  meal_types=%s", list(meals.keys()))

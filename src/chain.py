@@ -143,7 +143,9 @@ class RoundBasedAgent:
         all_tool_calls: list[dict],
         is_final: bool = False,
     ) -> str:
-        today = date.today().strftime("%Y년 %m월 %d일")
+        _today = date.today()
+        _DAYS_KO = ["월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일"]
+        today = f"{_today.strftime('%Y년 %m월 %d일')} ({_DAYS_KO[_today.weekday()]})"
         parts = [
             "/no_think",
             "당신은 충남대학교 공식 챗봇 '충봇'입니다. 반드시 한국어로 답하세요.",
