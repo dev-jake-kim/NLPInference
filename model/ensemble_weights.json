@@ -1,5 +1,5 @@
 {
-  "tfidf": 0.0,
+  "tfidf": 0.2,
   "encoder": 0.7,
-  "llm": 0.3
+  "llm": 0.1
 }

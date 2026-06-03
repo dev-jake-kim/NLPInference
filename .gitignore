@@ -31,6 +31,7 @@ enriched.jsonl
 model/encoder_model/
 model/tfidf_model.pkl
 model/llm_cache.json
+model/*_result.csv
 
 # 분석 출력 (재생성 가능)
 outputs/result.csv

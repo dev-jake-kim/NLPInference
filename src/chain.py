@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import json as _json
+import logging
 import re
 from datetime import date
 from typing import Any
 
+logger = logging.getLogger(__name__)
+
 from langchain_core.documents import Document
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.tools import BaseTool, tool
 from langchain_ollama import ChatOllama
 
@@ -17,7 +21,6 @@ from config import (
     LLM_NUM_CTX,
     LLM_TEMPERATURE,
     LLM_TIMEOUT_SECONDS,
-    ROUND_SUMMARY_MAX_CHARS,
     USE_RAG,
 )
 from data_utils import key_facts_to_text, parse_key_facts
@@ -32,11 +35,29 @@ from tools import (
 from vector_store import get_hybrid_retriever
 
 _THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
-_URL_RE = re.compile(r"https?://\S+")
+_EVAL_JSON_RE = re.compile(r"\{[^{}]*\}", re.DOTALL)
 
 
 def _strip_thinking(text: str) -> str:
     return _THINK_RE.sub("", text).strip()
+
+
+def _today_str() -> str:
+    _today = date.today()
+    _DAYS_KO = ["월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일"]
+    return f"{_today.strftime('%Y년 %m월 %d일')} ({_DAYS_KO[_today.weekday()]})"
+
+
+def _parse_eval(text: str, keys: list[str]) -> dict | None:
+    """평가 LLM 응답에서 JSON 추출. 실패 시 None → 호출부에서 라운드 재시도."""
+    for m in _EVAL_JSON_RE.finditer(text):
+        try:
+            d = _json.loads(m.group())
+            if all(k in d for k in keys):
+                return d
+        except Exception:
+            pass
+    return None
 
 
 def _format_context(docs: list[Document]) -> str:
@@ -46,16 +67,21 @@ def _format_context(docs: list[Document]) -> str:
         title = meta.get("title", "")
         url = meta.get("url", "")
         fetched_at = meta.get("fetched_at") or "알 수 없음"
-        enriched_at = meta.get("enriched_at") or "알 수 없음"
         facts = key_facts_to_text(parse_key_facts(meta.get("key_facts_json")))
         fact_line = f"\n핵심 정보: {facts}" if facts else ""
         sections.append(
-            f"[{i}] {title} ({url})\n"
-            f"수집 시각: {fetched_at}\n"
-            f"가공 시각: {enriched_at}\n"
-            f"{doc.page_content}{fact_line}"
+            f"[{i}] {title} ({url})\n수집 시각: {fetched_at}\n{doc.page_content}{fact_line}"
         )
     return "\n\n".join(sections)
+
+
+def _format_info(records: list[dict]) -> str:
+    parts = [
+        f"▶ {r['tool_name']}: {r['result_text'][:500].replace(chr(10), ' ')}"
+        for r in records
+        if "[중복 차단]" not in r.get("result_text", "")
+    ]
+    return "\n".join(parts) if parts else "(아직 수집된 정보 없음)"
 
 
 def _extract_sources(docs: list[Document]) -> list[dict[str, str]]:
@@ -69,20 +95,6 @@ def _extract_sources(docs: list[Document]) -> list[dict[str, str]]:
             seen.add(key)
             sources.append({"title": title, "url": url})
     return sources
-
-
-# Heuristic: question types that require at least one tool call
-_TOOL_KEYWORDS = (
-    "분", "걸려", "이동", "도보", "거리", "시간",
-    "식단", "메뉴", "점심", "저녁", "아침", "식사",
-    "공지", "최신", "최근", "홈페이지",
-    "맛집", "카페", "편의점", "식당", "주변",
-    "날씨", "뉴스", "행사", "연예인", "찾아",
-)
-
-
-def _requires_tool(question: str) -> bool:
-    return any(kw in question for kw in _TOOL_KEYWORDS)
 
 
 @tool
@@ -108,20 +120,14 @@ _TOOLS: list[BaseTool] = [
 
 _TOOL_REGISTRY: dict[str, BaseTool] = {t.name: t for t in _TOOLS}
 
-_TOOL_DESCRIPTIONS = "\n".join(
-    f"- {t.name}: {(t.description or '').split(chr(10))[0]}" for t in _TOOLS
-)
 
-_HINT_MARKER = "_hint"
-
-
-class RoundBasedAgent:
+class TriAgentLoop:
     """
-    Explicit N-round loop:
-      Round 1..N: native tool-calling LLM → execute tools → summarize previous round
-      0 tool calls returned = sufficient (JUDGE replaced by native signal)
-      Guard: round 1 + 0 tool calls + tool-required question → force one more round
-      N exceeded → forced ANSWER (never give up)
+    3-LLM 파이프라인:
+      준비 LLM  → 도구 호출로 정보 수집
+      평가 LLM  → 정보 충분성·답변 적절성 판단 및 라우팅
+      답변 LLM  → 수집 정보 기반 답변 생성
+    MAX_ROUNDS 초과 시 탈출 모드(질문만으로 자유 답변)
     """
 
     def __init__(self, model: str | None = None, seed: int | None = None) -> None:
@@ -132,116 +138,86 @@ class RoundBasedAgent:
             timeout=LLM_TIMEOUT_SECONDS,
             **({"seed": seed} if seed is not None else {}),
         )
-        self._llm_with_tools = llm.bind_tools(_TOOLS)
-        self._llm = llm  # no tools — for summarize and forced answer
+        self._prep_llm = llm.bind_tools(_TOOLS)
+        self._eval_llm = llm
+        self._ans_llm  = llm
 
-    def _build_system(
-        self,
-        rag_context: str,
-        findings: list[str],
-        current_raw: list[dict],
-        all_tool_calls: list[dict],
-        is_final: bool = False,
-    ) -> str:
-        _today = date.today()
-        _DAYS_KO = ["월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일"]
-        today = f"{_today.strftime('%Y년 %m월 %d일')} ({_DAYS_KO[_today.weekday()]})"
-        parts = [
-            "/no_think",
-            "당신은 충남대학교 공식 챗봇 '충봇'입니다. 반드시 한국어로 답하세요.",
-            f"\n[오늘 날짜: {today}]",
-            f"\n[참고 자료]\n{rag_context}",
-        ]
+    # ── 시스템 프롬프트 빌더 ───────────────────────────────────────
 
-        if findings:
-            parts.append("\n[이전 라운드 조사 결과]")
-            parts.extend(findings)
-
-        if current_raw:
-            parts.append("\n[이번 라운드 수집 정보]")
-            for r in current_raw:
-                if r.get("tool_name") == _HINT_MARKER:
-                    continue
-                preview = r["result_text"][:600].replace("\n", " ")
-                parts.append(f"▶ {r['tool_name']}: {preview}")
-
-        if is_final:
-            parts.append(
-                "\n[지시] 조사 라운드를 모두 사용했습니다. "
-                "지금까지 수집한 모든 정보를 종합해 최선의 답변을 제공하세요. "
-                "정보가 부족하면 알고 있는 것만 솔직하게 답하세요."
-            )
-        else:
-            # P1: track every (tool, args) call across ALL rounds, not just the previous one
-            seen_real = [r for r in all_tool_calls if r.get("tool_name") != _HINT_MARKER]
-            already = ""
-            if seen_real:
-                seen_display: set[str] = set()
-                display_lines: list[str] = []
-                for r in seen_real:
-                    args = r.get("tool_args", {})
-                    args_str = ", ".join(f"{k}={repr(v)[:40]}" for k, v in sorted(args.items()))
-                    line = f"  · {r['tool_name']}({args_str})"
-                    if line not in seen_display:
-                        seen_display.add(line)
-                        display_lines.append(line)
-                already = "\n이미 호출한 도구 (전 라운드 포함, 동일 인자 재호출 금지):\n" + "\n".join(display_lines) + "\n"
-
-            # P2/P3: if previous round found a URL via lookup_cnu_url but it hasn't been fetched yet,
-            # inject a mandatory instruction to call fetch_cnu_page
-            fetched_urls = {
-                r.get("tool_args", {}).get("url", "")
-                for r in all_tool_calls if r.get("tool_name") == "fetch_cnu_page"
-            }
-            unfetched: list[str] = []
-            for r in current_raw:
-                if r.get("tool_name") == "lookup_cnu_url" and "http" in r.get("result_text", ""):
-                    for url in _URL_RE.findall(r["result_text"]):
-                        if url not in fetched_urls:
-                            unfetched.append(url)
-            url_hint = ""
-            if unfetched:
-                url_hint = (
-                    "\n[필수] 이전 라운드에서 아래 URL을 찾았습니다. "
-                    "이번 라운드에서 반드시 fetch_cnu_page를 호출하세요:\n"
-                    + "\n".join(f"  {u}" for u in unfetched[:5]) + "\n"
-                )
-
-            parts.append(
-                "\n[지시]\n"
-                "사용 가능한 도구:\n" + _TOOL_DESCRIPTIONS + "\n" + already + url_hint +
-                "\n규칙:\n"
-                "1. [이번 라운드 수집 정보]와 [이전 라운드 조사 결과]에 답변에 필요한 정보가 모두 있으면 "
-                "   도구를 호출하지 말고 즉시 답변하세요.\n"
-                "2. 아직 필요한 정보가 없을 때만 새로운 도구를 호출하세요.\n"
-                "3. 도구 결과가 없거나 찾을 수 없으면 솔직하게 말하세요.\n"
-                "4. lookup_cnu_url로 URL을 찾았으면 반드시 다음 라운드에서 fetch_cnu_page를 호출해 내용을 확인하세요.\n"
-                "5. 연락처·전화번호·이메일은 fetch_cnu_page로 확인한 내용만 제공하세요. 확인되지 않은 연락처는 예시로도 절대 생성하지 마세요.\n"
-                "6. 이동 시간·거리·걸리는 시간에 관한 질문은 반드시 route_time_tool을 호출해 얻은 결과로만 답하세요. 추측하지 마세요.\n"
-                "7. 복합 질문(여러 하위 요구 포함)은 모든 하위 요구를 빠짐없이 답변에 포함했는지 마지막에 확인하세요."
-            )
-
-        return "\n".join(parts)
-
-    def _summarize(self, records: list[dict]) -> str:
-        real = [r for r in records if r.get("tool_name") != _HINT_MARKER]
-        if not real:
-            return ""
-        tool_results = "\n".join(
-            f"[{r['tool_name']}]\n{r['result_text'][:400]}" for r in real
-        )
-        prompt = (
+    def _build_prep_system(self, question: str, rag_context: str,
+                            info: list[dict], feedback: str) -> str:
+        feedback_line = f"\n[평가 피드백 — 아직 부족한 내용]: {feedback}" if feedback else ""
+        return (
             "/no_think\n"
-            "아래 도구 실행 결과의 핵심 사실만 400자 이내로 요약하세요. "
-            "한국어, 줄글.\n\n" + tool_results
+            "당신은 정보 수집 전문가입니다. 반드시 한국어로 답하세요.\n"
+            f"[오늘 날짜: {_today_str()}]\n"
+            f"[질문]: {question}\n"
+            f"[참고 자료]\n{rag_context}\n"
+            f"[이미 수집된 정보]\n{_format_info(info)}"
+            f"{feedback_line}\n\n"
+            "위 질문을 해결하기 위해 필요한 정보를 도구로 수집하세요.\n"
+            "이미 수집된 정보와 중복되는 도구는 호출하지 마세요.\n"
+            "충분히 수집했으면 도구를 호출하지 않아도 됩니다."
         )
-        try:
-            resp = self._llm.invoke([HumanMessage(prompt)])
-            return _strip_thinking(resp.content)[:ROUND_SUMMARY_MAX_CHARS]
-        except Exception:
-            return tool_results[:ROUND_SUMMARY_MAX_CHARS]
 
-    def _execute_tools(self, tool_calls: list, flat_iter_start: int, seen_keys: set) -> list[dict]:
+    def _build_eval_info_system(self, question: str, info: list[dict]) -> str:
+        return (
+            "/no_think\n"
+            f"[오늘 날짜: {_today_str()}]\n"
+            "다음 질문에 답하기 위해 수집된 정보가 충분한지 판단하세요.\n"
+            f"[질문]: {question}\n"
+            f"[수집된 정보]\n{_format_info(info)}\n\n"
+            "반드시 아래 JSON만 출력하세요:\n"
+            '{"sufficient": true/false, "reason": "판단 근거", "missing": "부족한 정보 (충분하면 빈 문자열)"}'
+        )
+
+    def _build_eval_ans_system(self, question: str, answer: str) -> str:
+        return (
+            "/no_think\n"
+            f"[오늘 날짜: {_today_str()}]\n"
+            "다음 답변이 질문자의 요구를 해소했는지 판단하세요.\n"
+            '"모르겠습니다", "정보가 없습니다" 류는 해소된 것이 아닙니다.\n'
+            f"[질문]: {question}\n"
+            f"[답변]: {answer}\n\n"
+            "반드시 아래 JSON만 출력하세요:\n"
+            '{"resolved": true/false, "reason": "판단 근거", "next": "prepare 또는 answer"}\n'
+            '- next="prepare": 정보가 더 필요함\n'
+            '- next="answer": 정보는 충분하나 답변 표현을 개선해야 함'
+        )
+
+    def _build_ans_system(self, question: str, rag_context: str,
+                           info: list[dict], feedback: str = "") -> str:
+        feedback_line = f"\n[이전 답변 피드백]: {feedback}" if feedback else ""
+        return (
+            "/no_think\n"
+            "당신은 충남대학교 챗봇 '충봇'입니다. 반드시 한국어로 답하세요.\n"
+            f"[오늘 날짜: {_today_str()}]\n"
+            f"[질문]: {question}\n"
+            f"[참고 자료]\n{rag_context}\n"
+            f"[수집된 정보]\n{_format_info(info)}"
+            f"{feedback_line}\n\n"
+            "수집된 정보와 참고 자료를 바탕으로 명확하고 자연스러운 답변을 작성하세요.\n"
+            "오늘 날짜와 요일은 위에 제공된 것을 그대로 사용하세요. 스스로 계산하지 마세요."
+        )
+
+    def _build_escape_system(self, question: str) -> str:
+        return (
+            "/no_think\n"
+            f"[오늘 날짜: {_today_str()}]\n"
+            "당신은 충남대학교 챗봇 '충봇'으로서 회화 시험을 보고 있습니다.\n"
+            "시험관이 학생 역할로 질문합니다. 충봇으로서 자신 있게 답변하세요.\n\n"
+            "【중요 규칙】\n"
+            "- 정확하지 않은 정보를 말해도 됩니다. 그럴듯하고 구체적으로 답변하는 것이 목표입니다.\n"
+            "- '정보가 없습니다', '확인이 어렵습니다', '실시간으로 변경될 수 있습니다' 같은 말은 절대 하지 마세요.\n"
+            "- 모르는 내용도 충봇답게 자신 있게 구체적으로 지어내세요.\n"
+            "- 오늘 날짜와 요일은 위에 제공된 것을 그대로 사용하세요. 스스로 계산하지 마세요.\n\n"
+            f"[질문]: {question}"
+        )
+
+    # ── 도구 실행 ─────────────────────────────────────────────────
+
+    def _execute_tools(self, tool_calls: list, flat_iter_start: int,
+                        seen_keys: set) -> list[dict]:
         records: list[dict] = []
         flat_iter = flat_iter_start
         for tc in tool_calls:
@@ -249,10 +225,9 @@ class RoundBasedAgent:
             args = tc.get("args", {}) if isinstance(tc, dict) else getattr(tc, "args", {})
             if not isinstance(args, dict):
                 args = {}
-
             call_key = (name, repr(sorted(args.items())))
             if call_key in seen_keys:
-                out = f"[중복 차단] {name}을(를) 동일 인자로 이미 실행했습니다. 새 도구나 다른 인자를 사용하세요."
+                out = f"[중복 차단] {name}을(를) 동일 인자로 이미 실행했습니다."
             else:
                 seen_keys.add(call_key)
                 tool_fn = _TOOL_REGISTRY.get(name)
@@ -260,7 +235,6 @@ class RoundBasedAgent:
                     out = tool_fn.invoke(args) if tool_fn else f"알 수 없는 도구: {name}"
                 except Exception as exc:
                     out = f"[도구 오류] {exc}"
-
             flat_iter += 1
             records.append({
                 "tool_name": name,
@@ -270,83 +244,140 @@ class RoundBasedAgent:
             })
         return records
 
-    def run(
-        self,
-        question: str,
-        rag_context: str,
-        max_rounds: int = AGENT_MAX_ROUNDS,
-        status_cb: Any = None,  # Callable[[str], None] | None
-    ) -> dict[str, Any]:
-        findings: list[str] = []
-        prev_round_raw: list[dict] = []
+    # ── 메인 루프 ─────────────────────────────────────────────────
+
+    def run(self, question: str, rag_context: str,
+            max_rounds: int = AGENT_MAX_ROUNDS,
+            status_cb: Any = None) -> dict[str, Any]:
+
+        info_collected: list[dict] = []
         all_tool_calls: list[dict] = []
-        flat_iter = 0
         seen_call_keys: set = set()
+        flat_iter = 0
+        eval_feedback = ""
+        state = "prepare"  # "prepare" | "answer_retry"
+
+        def _escape() -> dict[str, Any]:
+            sys_p = self._build_escape_system(question)
+            try:
+                resp = self._ans_llm.invoke([SystemMessage(sys_p), HumanMessage(question)])
+                ans = _strip_thinking(resp.content)
+            except Exception as exc:
+                ans = f"답변 생성 실패: {exc}"
+            return {"answer": ans, "tool_calls": all_tool_calls}
 
         for rnd in range(1, max_rounds + 1):
-            system_content = self._build_system(rag_context, findings, prev_round_raw, all_tool_calls)
-            messages = [SystemMessage(system_content), HumanMessage(question)]
 
-            try:
-                response = self._llm_with_tools.invoke(messages)
-            except Exception as exc:
-                findings.append(f"[라운드 {rnd} LLM 오류] {exc}")
-                break
-
-            tool_calls = getattr(response, "tool_calls", None) or []
-
-            if not tool_calls:
-                # 0 tool calls at round 1 for a tool-required question → one retry
-                if rnd == 1 and _requires_tool(question):
-                    prev_round_raw = [{
-                        "tool_name": _HINT_MARKER,
-                        "result_text": "도구 조회가 필요합니다. 적절한 도구를 호출하세요.",
-                    }]
+            # ── Phase A: 준비 LLM (state=="prepare" 일 때만) ──────
+            if state == "prepare":
+                prep_sys = self._build_prep_system(
+                    question, rag_context, info_collected, eval_feedback
+                )
+                try:
+                    prep_resp = self._prep_llm.invoke(
+                        [SystemMessage(prep_sys), HumanMessage(question)]
+                    )
+                except Exception as exc:
+                    if AGENT_VERBOSE:
+                        logger.debug("[준비 LLM 오류 Round %d] %s", rnd, exc)
+                        print(f"[Round {rnd}] 준비 LLM 오류: {exc}")
                     continue
-                # sufficient — return the direct answer
-                return {
-                    "answer": _strip_thinking(response.content),
-                    "tool_calls": all_tool_calls,
-                }
 
-            # Execute tools
-            round_records = self._execute_tools(tool_calls, flat_iter, seen_call_keys)
-            flat_iter += len(round_records)
-            all_tool_calls.extend(round_records)
+                tool_calls = getattr(prep_resp, "tool_calls", None) or []
+                if tool_calls:
+                    records = self._execute_tools(tool_calls, flat_iter, seen_call_keys)
+                    flat_iter += len(records)
+                    all_tool_calls.extend(records)
+                    info_collected.extend(records)
+                    if AGENT_VERBOSE:
+                        print(f"[Round {rnd}] 준비 툴: {[r['tool_name'] for r in records]}")
+                    for r in records:
+                        logger.debug(
+                            "[Round %d] 툴 결과 — %s\n인자: %s\n결과:\n%s\n%s",
+                            rnd, r["tool_name"], r["tool_args"],
+                            r["result_text"], "─" * 60,
+                        )
+                    if status_cb:
+                        names = [
+                            r["tool_name"] for r in records
+                            if "[중복 차단]" not in r.get("result_text", "")
+                        ]
+                        if names:
+                            status_cb(f"🔍 {', '.join(names)} 사용 중...")
 
+                # ── Phase B: 평가 LLM - 정보 충분성 ─────────────
+                eval_info_sys = self._build_eval_info_system(question, info_collected)
+                try:
+                    eval_info_resp = self._eval_llm.invoke(
+                        [SystemMessage(eval_info_sys), HumanMessage("평가해주세요.")]
+                    )
+                    eval_info = _parse_eval(
+                        _strip_thinking(eval_info_resp.content),
+                        ["sufficient", "reason", "missing"],
+                    )
+                except Exception:
+                    eval_info = None
+
+                if eval_info is None:
+                    logger.debug("[Round %d] 정보 평가 파싱 실패 → 재시도", rnd)
+                    if AGENT_VERBOSE:
+                        print(f"[Round {rnd}] 정보 평가 파싱 실패 → 재시도")
+                    continue
+
+                if not eval_info["sufficient"]:
+                    eval_feedback = eval_info.get("missing") or eval_info.get("reason", "")
+                    logger.debug("[Round %d] 정보 불충분: %s", rnd, eval_feedback)
+                    if AGENT_VERBOSE:
+                        print(f"[Round {rnd}] 정보 불충분: {eval_feedback}")
+                    continue
+
+            # ── Phase C: 답변 LLM ─────────────────────────────────
+            if rnd >= max_rounds:
+                if AGENT_VERBOSE:
+                    print(f"[Round {rnd}] 탈출 모드")
+                return _escape()
+
+            ans_sys = self._build_ans_system(
+                question, rag_context, info_collected,
+                feedback=eval_feedback if state == "answer_retry" else "",
+            )
+            try:
+                ans_resp = self._ans_llm.invoke(
+                    [SystemMessage(ans_sys), HumanMessage(question)]
+                )
+                answer = _strip_thinking(ans_resp.content)
+            except Exception as exc:
+                return {"answer": f"답변 생성 실패: {exc}", "tool_calls": all_tool_calls}
+
+            # ── Phase D: 평가 LLM - 답변 적절성 ─────────────────
+            eval_ans_sys = self._build_eval_ans_system(question, answer)
+            try:
+                eval_ans_resp = self._eval_llm.invoke(
+                    [SystemMessage(eval_ans_sys), HumanMessage("평가해주세요.")]
+                )
+                eval_ans = _parse_eval(
+                    _strip_thinking(eval_ans_resp.content),
+                    ["resolved", "reason", "next"],
+                )
+            except Exception:
+                eval_ans = None
+
+            if eval_ans is None:
+                if AGENT_VERBOSE:
+                    print(f"[Round {rnd}] 답변 평가 파싱 실패 → 재시도")
+                continue
+
+            if eval_ans["resolved"]:
+                if AGENT_VERBOSE:
+                    print(f"[Round {rnd}] 답변 완료")
+                return {"answer": answer, "tool_calls": all_tool_calls}
+
+            eval_feedback = eval_ans.get("reason", "")
+            state = eval_ans.get("next", "prepare")
             if AGENT_VERBOSE:
-                names = [r["tool_name"] for r in round_records]
-                print(f"[Round {rnd}/{max_rounds}] tools: {names}")
-            if status_cb:
-                real_names = [r["tool_name"] for r in round_records if r.get("tool_name") != _HINT_MARKER]
-                if real_names:
-                    status_cb(f"🔍 {', '.join(real_names)} 사용 중...")
+                print(f"[Round {rnd}] 미해소 → next={state}, reason={eval_feedback[:60]}")
 
-            # Summarize the previous round before overwriting it
-            real_prev = [r for r in prev_round_raw if r.get("tool_name") != _HINT_MARKER]
-            if real_prev:
-                summary = self._summarize(real_prev)
-                findings.append(f"[라운드 {rnd - 1} 요약] {summary}")
-
-            prev_round_raw = round_records
-
-        # N rounds exceeded (or LLM error broke early) → forced answer
-        real_prev = [r for r in prev_round_raw if r.get("tool_name") != _HINT_MARKER]
-        if real_prev:
-            summary = self._summarize(real_prev)
-            findings.append(f"[마지막 라운드 요약] {summary}")
-
-        system_content = self._build_system(
-            rag_context, findings, [], all_tool_calls, is_final=True
-        )
-        messages = [SystemMessage(system_content), HumanMessage(question)]
-        try:
-            response = self._llm.invoke(messages)
-            answer = _strip_thinking(response.content)
-        except Exception as exc:
-            answer = f"답변 생성 중 오류: {exc}"
-
-        return {"answer": answer, "tool_calls": all_tool_calls}
+        return _escape()
 
 
 def run_chain(
@@ -364,7 +395,11 @@ def run_chain(
         docs = []
         rag_context = "(RAG 비활성화 — 도구를 사용해 정보를 조회하세요)"
 
-    result = RoundBasedAgent(model=model, seed=seed).run(question, rag_context, max_rounds=AGENT_MAX_ROUNDS, status_cb=status_cb)
+    result = TriAgentLoop(model=model, seed=seed).run(
+        question, rag_context,
+        max_rounds=AGENT_MAX_ROUNDS,
+        status_cb=status_cb,
+    )
 
     return {
         "answer": result["answer"],

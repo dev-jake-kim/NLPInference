@@ -122,6 +122,16 @@ def _ollama_list_models() -> list[str]:
         return []
 
 
+def _resolve_llm_name(llm_model: str | None = None) -> str:
+    """Ollama를 로드하지 않고 사용할 모델명만 반환."""
+    available = _ollama_list_models()
+    candidates = [llm_model] if llm_model else [LLM_MODEL_PRIMARY, LLM_MODEL_FALLBACK]
+    for c in candidates:
+        if any(c in m for m in available):
+            return next(m for m in available if c in m)
+    return llm_model or LLM_MODEL_PRIMARY
+
+
 def load_llm(llm_model: str | None = None) -> str:
     """사용할 LLM 모델명 반환. 없으면 fallback."""
     available = _ollama_list_models()
@@ -150,14 +160,34 @@ def load_llm(llm_model: str | None = None) -> str:
 _FEWSHOT_EXAMPLES: list[dict] | None = None
 
 
-def _build_fewshot_prompt(question: str, examples: list[dict]) -> str:
+_LABEL_TO_NAME = LABELS                          # {0: "졸업요건", ...}
+_NAME_TO_LABEL = {v: k for k, v in LABELS.items()}  # {"졸업요건": 0, ...}
+
+
+def _build_fewshot_prompt(question: str, examples: list[dict],
+                           use_text_label: bool = False) -> str:
     label_desc = "\n".join(f"  {k}: {v}" for k, v in LABELS.items())
-    shots = "\n".join(
-        f'Q: {ex["question"]}\n'
-        f'이유: 졸업요건({0 == ex["label"]}), 학교공지({1 == ex["label"]}), 학사일정({2 == ex["label"]}), 식단안내({3 == ex["label"]}), 통학/셔틀버스({4 == ex["label"]})\n'
-        f'Output: {{"label": {ex["label"]}}}'
-        for ex in examples
-    )
+    def _reason(ex_label: int) -> str:
+        name = LABELS[ex_label]
+        return ", ".join(f"{v}({v == name})" for v in LABELS.values())
+
+    if use_text_label:
+        shots = "\n".join(
+            f'Q: {ex["question"]}\n'
+            f'이유: {_reason(ex["label"])}\n'
+            f'Output: {{"label": "{LABELS[ex["label"]]}"}}'
+            for ex in examples
+        )
+        fmt = '{"label": "<카테고리명>"} — 카테고리명은 위 5개 중 하나'
+    else:
+        shots = "\n".join(
+            f'Q: {ex["question"]}\n'
+            f'이유: {_reason(ex["label"])}\n'
+            f'Output: {{"label": {ex["label"]}}}'
+            for ex in examples
+        )
+        fmt = '{"label": <0-4>}'
+
     return f"""/no_think
 다음 질문을 아래 5개 카테고리 중 하나로 분류하라.
 
@@ -169,22 +199,35 @@ def _build_fewshot_prompt(question: str, examples: list[dict]) -> str:
 
 규칙:
 - 각 카테고리가 아닌 이유를 한 줄로 쓴 후 반드시 마지막 줄에 JSON만 출력하라.
-- 출력 형식: {{"label": <0-4>}}
+- 출력 형식: {fmt}
 - JSON 외 다른 텍스트를 마지막 줄에 추가하지 마라.
 
 Q: {question}
 이유:"""
 
 
-def _parse_llm_label(text: str) -> int | None:
+def _parse_llm_label(text: str, use_text_label: bool = False) -> int | None:
     """LLM 응답에서 label 추출. 실패 시 None."""
-    # JSON 패턴
-    m = re.search(r'\{[^}]*"label"\s*:\s*(\d)[^}]*\}', text)
-    if m:
-        return int(m.group(1))
-    # 마지막 숫자 fallback
-    nums = re.findall(r'\b([0-4])\b', text)
-    return int(nums[-1]) if nums else None
+    if use_text_label:
+        # JSON 텍스트 레이블 패턴: {"label": "졸업요건"}
+        m = re.search(r'"label"\s*:\s*"([^"]+)"', text)
+        if m:
+            name = m.group(1).strip()
+            if name in _NAME_TO_LABEL:
+                return _NAME_TO_LABEL[name]
+        # fallback: 응답 내 카테고리명 등장 순서 (마지막 매칭)
+        found = [(text.rfind(name), idx) for idx, name in LABELS.items() if name in text]
+        if found:
+            return max(found)[1]
+        return None
+    else:
+        # JSON 숫자 패턴: {"label": 3}
+        m = re.search(r'"label"\s*:\s*([0-4])', text)
+        if m:
+            return int(m.group(1))
+        # 마지막 숫자 fallback
+        nums = re.findall(r'\b([0-4])\b', text)
+        return int(nums[-1]) if nums else None
 
 
 def _load_llm_cache() -> dict[str, int]:
@@ -204,18 +247,28 @@ def predict_llm(
     llm_model: str,
     fewshot_examples: list[dict],
     verbose: bool = True,
+    use_text_label: bool = False,
 ) -> np.ndarray:
-    """LLM few-shot CoT 분류. 캐시 활용."""
+    """LLM few-shot CoT 분류. 캐시 활용.
+    use_text_label=True: {"label": "식단안내"} 형식으로 출력 요청
+    use_text_label=False: {"label": 3} 숫자 형식 (기본값)
+    """
+    # num 모드는 기존 캐시와 호환되는 키 사용, text 모드만 새 키
     cache = _load_llm_cache()
     probs = np.ones((len(questions), N_CLASSES)) / N_CLASSES  # uniform default
+    parse_fail = 0
 
-    print(f"[Step 4] LLM 분류 시작 ({llm_model}, {len(questions)}개)")
+    mode_tag = "text" if use_text_label else "num"
+    print(f"[Step 4] LLM 분류 시작 ({llm_model}, {len(questions)}개, mode={mode_tag})")
     for i, q in enumerate(questions):
-        key = hashlib.md5(f"{llm_model}:{q}".encode()).hexdigest()
+        if use_text_label:
+            key = hashlib.md5(f"{llm_model}:text:{q}".encode()).hexdigest()
+        else:
+            key = hashlib.md5(f"{llm_model}:{q}".encode()).hexdigest()  # 기존 캐시 호환
         if key in cache:
             label = cache[key]
         else:
-            prompt = _build_fewshot_prompt(q, fewshot_examples)
+            prompt = _build_fewshot_prompt(q, fewshot_examples, use_text_label)
             try:
                 r = requests.post(
                     f"{OLLAMA_URL}/api/generate",
@@ -228,8 +281,9 @@ def predict_llm(
                     timeout=120,
                 )
                 text = r.json().get("response", "")
-                label = _parse_llm_label(text)
+                label = _parse_llm_label(text, use_text_label)
                 if label is None:
+                    parse_fail += 1
                     if verbose:
                         print(f"  [경고] 파싱 실패 (q={q[:30]}) → uniform 사용")
                     label = -1
@@ -250,7 +304,8 @@ def predict_llm(
             print(f"  진행: {i+1}/{len(questions)}")
 
     _save_llm_cache(cache)
-    print(f"[Step 4] LLM 완료 (캐시 저장: {LLM_CACHE_PATH})")
+    fail_rate = parse_fail / len(questions) * 100 if questions else 0
+    print(f"[Step 4] LLM 완료 — 파싱 실패: {parse_fail}/{len(questions)} ({fail_rate:.1f}%)")
     return probs
 
 
@@ -268,6 +323,54 @@ def unload_llm(llm_model: str) -> None:
         )
     except Exception:
         pass
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# LLM 결과 CSV 캐시 (재학습 없이 LLM 재사용)
+# 경로: model/{model_tag}_{split}_result.csv
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def _model_tag(model: str) -> str:
+    return re.sub(r"[:/\s.]", "_", model).strip("_")
+
+
+def _csv_path(model: str, split: str) -> Path:
+    return MODEL_DIR / f"{_model_tag(model)}_{split}_result.csv"
+
+
+def save_llm_csv(model: str, split: str, questions: list[str], probs: np.ndarray) -> None:
+    """LLM 확률 결과를 CSV로 저장."""
+    import csv
+    path = _csv_path(model, split)
+    with open(path, "w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.writer(f)
+        writer.writerow(["question"] + [f"p{i}" for i in range(N_CLASSES)])
+        for q, p in zip(questions, probs):
+            writer.writerow([q] + [f"{v:.6f}" for v in p])
+    print(f"[LLM CSV 캐시 저장] {path} ({len(questions)}개)")
+
+
+def load_llm_csv(model: str, split: str) -> tuple[list[str], np.ndarray] | None:
+    """CSV 캐시 로드. 없으면 None 반환."""
+    import csv
+    path = _csv_path(model, split)
+    if not path.exists():
+        return None
+    questions, probs = [], []
+    with open(path, encoding="utf-8-sig") as f:
+        for row in csv.DictReader(f):
+            questions.append(row["question"])
+            probs.append([float(row[f"p{i}"]) for i in range(N_CLASSES)])
+    print(f"[LLM CSV 캐시 로드] {path} ({len(questions)}개)")
+    return questions, np.array(probs)
+
+
+def _align_probs(cached_qs: list[str], cached_probs: np.ndarray,
+                  questions: list[str]) -> np.ndarray:
+    """캐시된 결과를 현재 questions 순서에 맞게 정렬."""
+    q_map = {q: p for q, p in zip(cached_qs, cached_probs)}
+    uniform = np.ones(N_CLASSES) / N_CLASSES
+    return np.array([q_map.get(q, uniform) for q in questions])
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -311,11 +414,14 @@ def run_all(
     llm_model: str | None = None,
     input_path: Path | None = None,
     fewshot_examples: list[dict] | None = None,
+    split_name: str | None = None,
 ) -> list[dict]:
-    """전체 추론 파이프라인 실행. classifier.ipynb에서 호출."""
+    """전체 추론 파이프라인 실행. classifier.ipynb에서 호출.
+    split_name: CSV 캐시 식별자 (e.g. 'valid', 'test', 'test_cls'). None이면 입력 파일명 사용.
+    """
     input_path = input_path or (DATA_DIR / "test_cls.json")
+    split_name = split_name or input_path.stem
 
-    # 입력 로드
     with open(input_path, encoding="utf-8") as f:
         items = json.load(f)
     questions = [it["question"] for it in items]
@@ -324,7 +430,7 @@ def run_all(
         print("[경고] 입력 데이터가 비어있습니다.")
         return []
 
-    print(f"=== 분류기 추론 시작 ({len(questions)}개, CUDA {cuda_n}) ===")
+    print(f"=== 분류기 추론 시작 ({len(questions)}개, CUDA {cuda_n}, split={split_name}) ===")
 
     # Step 1: Encoder
     p_encoder = predict_encoder(questions, cuda_n=cuda_n)
@@ -332,11 +438,18 @@ def run_all(
     # Step 2: TF-IDF
     p_tfidf = predict_tfidf(questions)
 
-    # Step 3-5: LLM
-    active_llm = load_llm(llm_model)
-    examples = fewshot_examples or _load_default_fewshot()
-    p_llm = predict_llm(questions, active_llm, examples)
-    unload_llm(active_llm)
+    # Step 3-5: LLM (CSV 캐시 있으면 건너뜀)
+    llm_name = _resolve_llm_name(llm_model)
+    csv_data = load_llm_csv(llm_name, split_name)
+    if csv_data is not None:
+        print(f"[Step 3-5] LLM 캐시 사용 → Ollama 호출 건너뜀")
+        p_llm = _align_probs(csv_data[0], csv_data[1], questions)
+    else:
+        active_llm = load_llm(llm_model)
+        examples = fewshot_examples or _load_default_fewshot()
+        p_llm = predict_llm(questions, active_llm, examples)
+        save_llm_csv(active_llm, split_name, questions, p_llm)
+        unload_llm(active_llm)
 
     # Step 6-7: 앙상블 & 저장
     labels = ensemble_predict(p_tfidf, p_encoder, p_llm)

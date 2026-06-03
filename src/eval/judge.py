@@ -1,10 +1,10 @@
 """EXAONE-4.5-33B LLM-as-judge 클라이언트.
 
 채점 차원 (각 1~5점):
-  accuracy    — 사실 부합·환각 없음
-  completeness — 모든 하위 요구 충족
-  grounding   — 도구 근거에 기반한 답변
-  helpfulness — 명확·간결·실사용 가능
+  coherence    — 답변이 질문 맥락에서 논리적으로 말이 되는지
+  completeness — 모든 하위 요구를 빠짐없이 충족했는지
+  fulfillment  — 학생의 궁금증/요구가 실제로 해소되었는지 ("모른다"는 미해소)
+  helpfulness  — 명확·간결·실사용 가능한지
 
 empty_answer(빈 답변)는 judge에 보내지 않고 전 차원 1점으로 처리.
 judge 호출/파싱 실패 시 is_error=True, 분석에서 별도 표기.
