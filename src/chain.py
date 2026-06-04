@@ -376,6 +376,10 @@ class RoundBasedAgent:
                 if names:
                     status_cb(f"🔍 {', '.join(names)} 사용 중...")
 
+            if all("[중복 차단]" in r["result_text"] for r in round_records):
+                logger.info("[Round %d] 전체 툴 차단 → 탈출 모드로 즉시 전환", rnd)
+                break
+
             real_prev = [r for r in prev_round_raw if r.get("tool_name") != _HINT_MARKER]
             if ROUND_SUMMARIZE and real_prev:
                 summary = self._summarize(real_prev)

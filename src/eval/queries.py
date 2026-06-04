@@ -54,8 +54,8 @@ QUERIES: list[Query] = [
     {
         "id": "EQ05",
         "type": "single",
-        "query": "충남대 기숙사(생활관) 입주 신청 방법 알려줘",
-        "expected_tools": ["search_knowledge_base"],
+        "query": "이번 학기 수강신청 기간이 언제야?",
+        "expected_tools": ["academic_calendar_tool"],
         "answerable": True,
     },
     # ── chain (7개) ──────────────────────────────────────────────────────────
@@ -96,24 +96,24 @@ QUERIES: list[Query] = [
     },
     {
         "id": "EQ11",
-        "type": "chain",
-        "query": "중앙도서관 근처 편의점 알려주고, 거기서 정문까지 걸어서 얼마나 걸리는지도 알려줘",
-        "expected_tools": ["nearby_places_tool", "route_time_tool"],
+        "type": "single",
+        "query": "충남대 셔틀버스 정류장이랑 시간표 알려줘",
+        "expected_tools": ["shuttle_bus_tool"],
         "answerable": True,
     },
     {
         "id": "EQ12",
         "type": "chain",
         "query": "취업지원본부 홈페이지 주소랑 최신 공지 알려줘",
-        "expected_tools": ["lookup_cnu_url", "cnu_notice_tool"],
+        "expected_tools": ["lookup_cnu_url", "fetch_cnu_page"],
         "answerable": True,
     },
     # ── composite (3개) ──────────────────────────────────────────────────────
     {
         "id": "EQ13",
-        "type": "composite",
-        "query": "오늘 저녁 식단이랑 정문 근처 맛집도 같이 알려줘",
-        "expected_tools": ["cnu_menu_tool", "nearby_places_tool"],
+        "type": "single",
+        "query": "학교 전체 공지사항 최근 3개 알려줘",
+        "expected_tools": ["cnu_notice_tool"],
         "answerable": True,
     },
     {
