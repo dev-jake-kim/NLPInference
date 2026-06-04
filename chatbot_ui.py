@@ -14,6 +14,12 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 
+# 서버 시작 시 로그 초기화
+_LOG_DIR = Path(__file__).parent / "logs"
+_LOG_DIR.mkdir(parents=True, exist_ok=True)
+for _f in (_LOG_DIR / "chatbot.log", _LOG_DIR / "context.log"):
+    _f.write_text("", encoding="utf-8")
+
 _STATIC = Path(__file__).parent / "static"
 app = FastAPI(title="충봇")
 

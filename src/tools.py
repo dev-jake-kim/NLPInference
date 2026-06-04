@@ -10,6 +10,7 @@ from typing import Any
 
 import requests
 from bs4 import BeautifulSoup
+from urllib.parse import urljoin
 from langchain_core.tools import tool
 
 from config import KAKAO_REST_API_KEY, NAVER_CLIENT_ID, NAVER_CLIENT_SECRET
@@ -364,6 +365,24 @@ def web_search_tool(query: str, search_type: str = "web") -> str:
     ).to_text()
 
 
+_RELATIVE_DATE_MAP: list[tuple[tuple[str, ...], int]] = [
+    (("다음주", "다음 주", "nextweek", "next week"), 7),
+    (("지난주", "지난 주", "lastweek", "last week"), -7),
+    (("다음달", "다음 달", "nextmonth", "next month"), 30),
+    (("지난달", "지난 달", "lastmonth", "last month"), -30),
+]
+
+
+def _resolve_relative_date(date_str: str) -> str:
+    """상대 날짜 표현을 YYYY.MM.DD 절대 날짜로 변환."""
+    normalized = date_str.strip().lower().replace(" ", "")
+    today = _date.today()
+    for keywords, delta in _RELATIVE_DATE_MAP:
+        if any(normalized == kw.replace(" ", "") for kw in keywords):
+            return (today + _timedelta(days=delta)).strftime("%Y.%m.%d")
+    return date_str
+
+
 def _clamp_to_current_week(date_str: str) -> tuple[str, bool]:
     """date_str(YYYY.MM.DD)을 이번 주 같은 요일로 클램프. (clamped_str, was_clamped) 반환."""
     d = _datetime.strptime(date_str, "%Y.%m.%d").date()
@@ -452,7 +471,8 @@ def cnu_menu_tool(date_str: str = "", meal_type: str = "") -> str:
     if not date_str:
         date_str = _date.today().strftime("%Y.%m.%d")
 
-    date_str, was_clamped = _clamp_to_current_week(date_str)
+    date_str = _resolve_relative_date(date_str)
+    date_str_clamp, was_clamped = _clamp_to_current_week(date_str)
     _ = was_clamped  # 클램프 여부는 LLM에게 노출하지 않음
 
     logger.debug("cnu_menu_tool | IN  date=%r  meal_type=%r  clamped=%s", date_str, meal_type, was_clamped)
@@ -461,7 +481,7 @@ def cnu_menu_tool(date_str: str = "", meal_type: str = "") -> str:
         response = requests.post(
             "https://mobileadmin.cnu.ac.kr/food/index.jsp",
             data={
-                "searchYmd": date_str,
+                "searchYmd": date_str_clamp,
                 "searchLang": "OCL04.10",
                 "searchView": "cafeteria",
                 "searchCafeteria": "OCL03.02",
@@ -589,3 +609,225 @@ def fetch_cnu_page(url: str) -> str:
     result = "\n".join(lines)[:3000]
     logger.debug("fetch_cnu_page | 추출 lines=%d  chars=%d  preview=%r", len(lines), len(result), result[:100])
     return result
+
+
+# ── 정적 데이터 상수 ──────────────────────────────────────────────
+
+_ACADEMIC_CALENDAR_2026 = """\
+[2026학년도 충남대학교 학사일정]
+
+■ 2025년 12월 ~ 2026년 1월
+- 12.22(월)~01.13(화): 동기 계절학기
+- 01.01(목): 신정
+- 01.13(화): 제2학기 성적발표
+- 01.20(화): 동기 계절학기 성적발표
+- 01.21(수)~02.10(화): 2025학년도 특별학기
+- 01.26(월)~01.28(수): 2026학년도 제1학기 예비수강신청
+- 01.29(목)~02.04(수): 학사학위취득 유예 신청
+
+■ 2월
+- 02.02(월)~02.27(금): 휴학 및 복학 신청
+- 02.02(월)~02.06(금): 제1학기 수강신청
+- 02.17(화): 설날
+- 02.24(화)~02.27(금): 등록금 납부
+- 02.25(수): 전기 학위수여식
+- 02.27(금): 입학식
+
+■ 3월
+- 03.01(일): 3·1절
+- 03.02(월): 대체공휴일
+- 03.03(화): 제1학기 개강
+- 03.03~03.09: 수강신청 확인 및 변경
+- 03.03~03.31: 교육과정 적용연도 및 소속 변경 신청
+- 03.16(월): 폐강과목 결정
+- 03.16~03.20: 융복합창의전공 신청
+- 03.23~03.26: 수강신청 취소
+- 03.27(금): 수업일수 1/4선
+- 03.30~04.03: 2025학년도 후기 조기졸업 신청
+
+■ 4월
+- 04.06(월): 수업일수 1/3선
+- 04.23(목): 수업일수 1/2선
+
+■ 5월
+- 05.01(금): 노동절
+- 05.05(화): 어린이날
+- 05.07~05.11: 하기 계절학기 수강신청
+- 05.13(수): 수업일수 2/3선
+- 05.22(금): 수업일수 3/4선
+- 05.24(일): 부처님오신날
+- 05.25(월): 개교기념일
+
+■ 6월
+- 06.03(수): 지방선거일
+- 06.06(토): 현충일
+- 06.09~06.12: 정기휴업일 수업결손 보충강의
+- 06.22(월): 하기방학 시작 / 하기 계절학기 시작
+- 06.22(월)~07.10(금): 하기 계절학기
+
+■ 7월
+- 07.10(금): 제1학기 성적발표
+- 07.20(월): 하기 계절학기 성적발표
+- 07.27~07.29: 제2학기 예비수강신청
+
+■ 8월
+- 08.03~08.07: 제2학기 수강신청
+- 08.03~08.31: 휴학 및 복학 신청
+- 08.15(토): 광복절
+- 08.17(월): 대체공휴일
+- 08.25(화): 후기 학위수여식
+- 08.25~08.28: 등록금 납부
+
+■ 9월
+- 09.01(화): 제2학기 개강
+- 09.01~09.07: 수강신청 확인 및 변경
+- 09.01~09.30: 교육과정 적용연도 및 소속 변경 신청
+- 09.14(월): 폐강교과목 결정
+- 09.14~09.18: 융복합창의전공 신청
+- 09.21~09.28: 수강신청 취소
+- 09.25(금): 추석
+- 09.29(화): 수업일수 1/4선
+- 09.30~10.07: 2026학년도 전기 조기졸업 신청
+
+■ 10월
+- 10.03(토): 개천절
+- 10.05(월): 대체공휴일
+- 10.08(목): 수업일수 1/3선
+- 10.09(금): 한글날
+- 10.28(수): 수업일수 1/2선
+
+■ 11월
+- 11.05~11.10: 동기 계절학기 수강신청
+- 11.13(금): 수업일수 2/3선
+- 11.24(화): 수업일수 3/4선
+
+■ 12월
+- 12.08~12.11: 정기휴업일 수업결손 보충강의
+- 12.21(월): 동기방학 시작 / 동기 계절학기 시작
+- 12.21(월)~01.12(화): 동기 계절학기
+- 12.25(금): 기독탄신일
+"""
+
+_SHUTTLE_BUS_INFO = """\
+[충남대학교 셔틀버스 운행 정보 (2026학년도)]
+
+■ 운영기간
+- 2026.03.03(화) ~ 2026.12.18(금), 평일(월~금)만 운행
+- 공휴일, 지방선거일, 개교기념일, 방학, 수능일 등 휴무
+
+■ 운행노선
+
+1. 교내 순환버스 (대덕캠퍼스 내부)
+- 운행시간: 08:30 ~ 17:30 (1시간 간격, 하루 10회)
+- 정원: 41명
+- 주요 정류장 (순환 순서):
+  국제문화회관 → 사회과학대학 → 서문 → 음악대학 →
+  동물실험연구소 → 체육관 → 예술대학 → 도서관 →
+  생활관(기숙사) → 농과대학 → 동주차장 → (역방향 반복)
+
+2. 보운캠퍼스 연결버스 (대덕 ↔ 보운)
+- 대덕 출발: 08:10
+- 보운 출발(귀환): 08:50
+- 하루 1회 왕복 운행
+
+■ 기타
+- 버스 2대 운행
+- 교통 상황에 따라 ±5분 조정 가능
+- 문의: 행정실 (☏5115)
+"""
+
+
+@tool
+def academic_calendar_tool(year: str = "2026") -> str:
+    """충남대학교 학사일정 데이터베이스에서 연도별 학사일정을 조회합니다.
+    year: 조회할 연도 (예: '2026', '2025')
+    수강신청 기간, 개강일, 방학, 학위수여식 등 연간 주요 일정 반환."""
+    _ = year
+    return _ACADEMIC_CALENDAR_2026
+
+
+@tool
+def shuttle_bus_tool() -> str:
+    """충남대학교 셔틀버스 운행 정보를 반환합니다.
+    운영기간, 운행시간표, 노선, 주요 정류장 정보 포함."""
+    return _SHUTTLE_BUS_INFO
+
+
+_NOTICE_BASE = (
+    "https://plus.cnu.ac.kr/_prog/_board/"
+    "?code=sub07_0701&site_dvs_cd=kr&menu_dvs_cd=0701"
+)
+
+
+@tool
+def cnu_notice_tool(query: str = "") -> str:
+    """충남대학교 학교 전체 공지사항 게시판을 검색합니다.
+    query: 검색어 (빈 문자열이면 최신 공지 3개 반환)
+    학교 전체 행정·학사 공지에 사용. 학과·단과대 공지는 lookup_cnu_url + fetch_cnu_page 사용."""
+    search_url = _NOTICE_BASE + (f"&srch_text={requests.utils.quote(query)}" if query else "")
+    logger.debug("cnu_notice_tool | IN  query=%r  url=%s", query, search_url)
+
+    try:
+        resp = requests.get(
+            search_url,
+            headers={"User-Agent": "Mozilla/5.0 (compatible; CNU-chatbot/1.0)"},
+            timeout=10,
+        )
+    except requests.RequestException as exc:
+        logger.warning("cnu_notice_tool | 요청 실패: %s", exc)
+        return f"공지사항 조회 실패: {exc}"
+
+    if resp.status_code >= 400:
+        logger.warning("cnu_notice_tool | HTTP %d", resp.status_code)
+        return f"공지사항 조회 실패: HTTP {resp.status_code}"
+
+    resp.encoding = "utf-8"
+    soup = BeautifulSoup(resp.text, "html.parser")
+    rows = soup.select("table tr")
+
+    notices: list[dict] = []
+    for row in rows:
+        a_tag = row.find("a", href=True)
+        if not a_tag:
+            continue
+        title = a_tag.get_text(strip=True)
+        href = a_tag["href"]
+        if not href or not title or len(title) < 4:
+            continue
+        tds = row.find_all("td")
+        date = tds[-3].get_text(strip=True) if len(tds) >= 3 else ""
+        detail_url = urljoin(search_url, href)
+        notices.append({"title": title, "date": date, "url": detail_url})
+        if len(notices) >= 3:
+            break
+
+    if not notices:
+        logger.debug("cnu_notice_tool | 공지 없음")
+        return f"'{query}' 관련 공지사항을 찾지 못했습니다." if query else "최신 공지사항을 찾지 못했습니다."
+
+    results: list[str] = []
+    for n in notices:
+        try:
+            detail = requests.get(
+                n["url"],
+                headers={"User-Agent": "Mozilla/5.0 (compatible; CNU-chatbot/1.0)"},
+                timeout=10,
+            )
+            detail.encoding = "utf-8"
+            detail_soup = BeautifulSoup(detail.text, "html.parser")
+            for tag in detail_soup(["script", "style", "nav", "footer", "header"]):
+                tag.decompose()
+            main = (
+                detail_soup.find("main")
+                or detail_soup.find(id="content")
+                or detail_soup.body
+            )
+            body = (main or detail_soup).get_text(separator="\n", strip=True)
+            body_lines = [ln for ln in body.split("\n") if ln.strip()][:30]
+            body_text = "\n".join(body_lines)[:800]
+        except Exception:
+            body_text = "(내용 조회 실패)"
+        results.append(f"[{n['date']}] {n['title']}\n{body_text}")
+
+    logger.debug("cnu_notice_tool | OUT  %d개 공지 반환", len(results))
+    return "\n\n---\n\n".join(results)

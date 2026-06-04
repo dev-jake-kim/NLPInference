@@ -47,11 +47,14 @@ AGENT_MAX_ROUNDS = int(os.getenv("AGENT_MAX_ROUNDS", os.getenv("AGENT_MAX_ITERAT
 AGENT_MAX_ITERATIONS = AGENT_MAX_ROUNDS  # deprecated alias
 AGENT_VERBOSE = os.getenv("AGENT_VERBOSE", "false").lower() == "true"
 ROUND_SUMMARY_MAX_CHARS = int(os.getenv("ROUND_SUMMARY_MAX_CHARS", "400"))
+ROUND_SUMMARIZE = os.getenv("ROUND_SUMMARIZE", "true").lower() == "true"
 USE_RAG = os.getenv("USE_RAG", "true").lower() == "true"
 
 LOG_FILE = os.getenv("LOG_FILE", str(BASE_DIR / "logs" / "chatbot.log"))
+CONTEXT_LOG_FILE = os.getenv("CONTEXT_LOG_FILE", str(BASE_DIR / "logs" / "context.log"))
+LOG_LEVEL = os.getenv("LOG_LEVEL", "WARNING").upper()
 
-_log_level = logging.DEBUG if AGENT_VERBOSE else logging.WARNING
+_log_level = getattr(logging, LOG_LEVEL, logging.WARNING)
 _log_fmt = logging.Formatter(
     "%(asctime)s [%(name)s] %(levelname)s  %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
@@ -72,3 +75,7 @@ else:
     _sh = logging.StreamHandler()
     _sh.setFormatter(_log_fmt)
     _root.addHandler(_sh)
+
+# HTTP 클라이언트 라이브러리 로그 억제
+for _noisy in ("urllib3", "httpx", "httpcore", "requests", "hpack", "h11"):
+    logging.getLogger(_noisy).setLevel(logging.WARNING)
