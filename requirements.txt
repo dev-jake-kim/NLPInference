@@ -38,3 +38,5 @@ openai>=1.0
 # ── Jupyter (classifier.ipynb) ────────────────────────────────────────────
 jupyter
 ipykernel
+sentence-transformers==5.5.1
+transformers==4.49.0
