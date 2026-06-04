@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import logging.handlers
 import re
 from datetime import datetime
 from datetime import date
@@ -25,8 +26,22 @@ from config import (
     LLM_TIMEOUT_SECONDS,
     ROUND_SUMMARIZE,
     ROUND_SUMMARY_MAX_CHARS,
+    TOOLS_LOG_FILE,
     USE_RAG,
 )
+
+_tools_logger = logging.getLogger("chain.tools")
+if TOOLS_LOG_FILE:
+    _tools_log_path = Path(TOOLS_LOG_FILE)
+    _tools_log_path.parent.mkdir(parents=True, exist_ok=True)
+    _tfh = logging.handlers.RotatingFileHandler(
+        _tools_log_path, maxBytes=10 * 1024 * 1024, backupCount=3, encoding="utf-8"
+    )
+    _tfh.setFormatter(logging.Formatter(
+        "%(asctime)s  %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
+    ))
+    _tools_logger.addHandler(_tfh)
+    _tools_logger.propagate = False
 from data_utils import key_facts_to_text, parse_key_facts
 from tools import (
     academic_calendar_tool,
@@ -125,11 +140,14 @@ def _requires_tool(question: str) -> bool:
 
 
 @tool
-def search_knowledge_base(query: str) -> str:
+def search_knowledge_base(query: str, topic: str = "") -> str:
     """충남대학교 공식 정보 DB에서 추가 정보를 검색합니다.
-    초기 참고 자료가 부족하거나 다른 키워드로 재검색이 필요할 때 사용하세요.
-    query: 검색할 키워드 또는 질문 (원래 질문과 다른 표현 사용 권장)"""
-    docs = get_hybrid_retriever(top_k=3).invoke(query)
+    query: 검색할 키워드 또는 질문
+    topic: 검색 범위 한정 (생략 시 전체 검색). 가능한 값:
+      '학사일정', '수강신청', '졸업요건', '장학금', '등록금',
+      '기숙사', '시설/캠퍼스', '취업/진로', '국제/교환학생',
+      '학생지원', '교수/강의', '기타'"""
+    docs = get_hybrid_retriever(top_k=5, topic=topic or None).invoke(query)
     if not docs:
         return "검색 결과가 없습니다."
     return _format_context(docs)
@@ -184,7 +202,6 @@ class RoundBasedAgent:
         is_final: bool = False,
     ) -> str:
         parts = [
-            "/no_think",
             "당신은 충남대학교 공식 챗봇 '충봇'입니다. 반드시 한국어로 답하세요.",
             f"\n[오늘 날짜: {_today_str()}]",
             f"\n[참고 자료]\n{rag_context}",
@@ -199,8 +216,7 @@ class RoundBasedAgent:
             for r in current_raw:
                 if r.get("tool_name") == _HINT_MARKER:
                     continue
-                preview = r["result_text"][:600].replace("\n", " ")
-                parts.append(f"▶ {r['tool_name']}: {preview}")
+                parts.append(f"▶ {r['tool_name']}:\n{r['result_text']}")
 
         if is_final:
             parts.append(
@@ -211,7 +227,8 @@ class RoundBasedAgent:
         else:
             parts.append(
                 "\n[질문 유형별 사용 도구]\n"
-                "• 졸업요건·이수학점·전공요건: search_knowledge_base\n"
+                "• 졸업요건·이수학점·전공요건: search_knowledge_base (topic='졸업요건')\n"
+                "• 장학금·등록금: search_knowledge_base (topic에 '장학금' 또는 '등록금' 지정)\n"
                 "• 학교 전체 공지·행정 공지: cnu_notice_tool\n"
                 "• 학과·단과대 공지: lookup_cnu_url → fetch_cnu_page\n"
                 "• 수강신청·개강·방학 등 학사일정: academic_calendar_tool\n"
@@ -226,14 +243,16 @@ class RoundBasedAgent:
                 "2. '범위를 벗어납니다', '확인이 어렵습니다', '공식 홈페이지를 확인하세요' 같은 말은 절대 하지 마세요.\n"
                 "3. 날짜·시간·정보 범위에 대해 스스로 판단하거나 제한하지 마세요.\n"
                 "4. 수집된 정보가 있으면 반드시 그 내용을 구체적으로 답변하세요.\n"
-                "5. 더 조사가 필요하면 도구를 호출하세요."
+                "5. 더 조사가 필요하면 도구를 호출하세요.\n"
+                "6. 이미 수집된 도구 결과가 있으면 즉시 답변하세요. 동일한 도구를 같은 인자로 다시 호출하지 마세요.\n"
+                "7. lookup_cnu_url이 URL을 반환하면 반드시 fetch_cnu_page로 그 URL의 내용을 바로 조회하세요.\n"
+                "8. 질문에 두 가지 이상 요구(A도 알려줘 + B도 알려줘)가 있으면 각각 별도 도구를 호출한 뒤 모두 답변하세요."
             )
 
         return "\n".join(parts)
 
     def _build_escape_system(self, question: str) -> str:
         return (
-            "/no_think\n"
             f"[오늘 날짜: {_today_str()}]\n"
             "당신은 충남대학교 챗봇 '충봇'으로서 회화 시험을 보고 있습니다.\n"
             "시험관이 학생 역할로 질문합니다. 충봇으로서 자신 있게 답변하세요.\n\n"
@@ -264,7 +283,7 @@ class RoundBasedAgent:
             return tool_results[:ROUND_SUMMARY_MAX_CHARS]
 
     def _execute_tools(
-        self, tool_calls: list, flat_iter_start: int, seen_keys: set
+        self, tool_calls: list, flat_iter_start: int, call_counts: dict
     ) -> list[dict]:
         records: list[dict] = []
         flat_iter = flat_iter_start
@@ -274,10 +293,10 @@ class RoundBasedAgent:
             if not isinstance(args, dict):
                 args = {}
             call_key = (name, repr(sorted(args.items())))
-            if call_key in seen_keys:
-                out = f"[중복 차단] {name}을(를) 동일 인자로 이미 실행했습니다."
+            call_counts[call_key] = call_counts.get(call_key, 0) + 1
+            if call_counts[call_key] > 1:
+                out = f"[중복 차단] {name}을(를) 동일 인자로 이미 실행했습니다. 결과를 활용해 즉시 답변하세요."
             else:
-                seen_keys.add(call_key)
                 tool_fn = _TOOL_REGISTRY.get(name)
                 try:
                     out = tool_fn.invoke(args) if tool_fn else f"알 수 없는 도구: {name}"
@@ -302,7 +321,7 @@ class RoundBasedAgent:
         findings: list[str] = []
         prev_round_raw: list[dict] = []
         all_tool_calls: list[dict] = []
-        seen_call_keys: set = set()
+        call_counts: dict = {}
         flat_iter = 0
 
         logger.info("[질문] %s", question)
@@ -330,32 +349,30 @@ class RoundBasedAgent:
                     }]
                     continue
                 answer = _strip_emoji(_strip_thinking(response.content))
+                if not answer.strip():
+                    logger.info("[Round %d] 빈 답변 감지 → 탈출 모드로 폴백", rnd)
+                    break
                 logger.info("[답변] %s", answer[:300])
                 if AGENT_VERBOSE:
                     print(f"[Round {rnd}] 답변 완료")
                 return {"answer": answer, "tool_calls": all_tool_calls}
 
-            round_records = self._execute_tools(tool_calls, flat_iter, seen_call_keys)
+            round_records = self._execute_tools(tool_calls, flat_iter, call_counts)
             flat_iter += len(round_records)
             all_tool_calls.extend(round_records)
 
             for r in round_records:
-                logger.info(
-                    "[Round %d] 툴 호출 — %s | 인자: %s | 결과:\n%s",
+                logger.info("[Round %d] 툴: %s | 인자: %s", rnd, r["tool_name"], r["tool_args"])
+                _tools_logger.info(
+                    "[Round %d] %s | 인자: %s\n%s",
                     rnd, r["tool_name"], r["tool_args"], r["result_text"],
                 )
             if AGENT_VERBOSE:
-                names = [
-                    r["tool_name"] for r in round_records
-                    if "[중복 차단]" not in r.get("result_text", "")
-                ]
+                names = [r["tool_name"] for r in round_records]
                 print(f"[Round {rnd}/{max_rounds}] 툴: {names}")
 
             if status_cb:
-                names = [
-                    r["tool_name"] for r in round_records
-                    if "[중복 차단]" not in r.get("result_text", "")
-                ]
+                names = [r["tool_name"] for r in round_records]
                 if names:
                     status_cb(f"🔍 {', '.join(names)} 사용 중...")
 

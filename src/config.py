@@ -52,6 +52,7 @@ USE_RAG = os.getenv("USE_RAG", "true").lower() == "true"
 
 LOG_FILE = os.getenv("LOG_FILE", str(BASE_DIR / "logs" / "chatbot.log"))
 CONTEXT_LOG_FILE = os.getenv("CONTEXT_LOG_FILE", str(BASE_DIR / "logs" / "context.log"))
+TOOLS_LOG_FILE = os.getenv("TOOLS_LOG_FILE", str(BASE_DIR / "logs" / "tools.log"))
 LOG_LEVEL = os.getenv("LOG_LEVEL", "WARNING").upper()
 
 _log_level = getattr(logging, LOG_LEVEL, logging.WARNING)

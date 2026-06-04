@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent / "src"))
 # 서버 시작 시 로그 초기화
 _LOG_DIR = Path(__file__).parent / "logs"
 _LOG_DIR.mkdir(parents=True, exist_ok=True)
-for _f in (_LOG_DIR / "chatbot.log", _LOG_DIR / "context.log"):
+for _f in (_LOG_DIR / "chatbot.log", _LOG_DIR / "context.log", _LOG_DIR / "tools.log"):
     _f.write_text("", encoding="utf-8")
 
 _STATIC = Path(__file__).parent / "static"
@@ -76,7 +76,6 @@ async def chat_stream(request: Request):
                     "tool_args": tc.get("tool_args", {}),
                     "result_text": tc.get("result_text", "")[:200],
                     "iteration": tc.get("iteration", 0),
-                    "blocked": "[중복 차단]" in tc.get("result_text", ""),
                 }
                 for tc in raw_calls
             ]

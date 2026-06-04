@@ -664,4 +664,6 @@ URLS = [
     {"name": "소프트웨어중심대학사업단", "url": "https://swuniv.cnu.ac.kr/"},
     {"name": "SW중심사업단", "url": "https://swuniv.cnu.ac.kr/"},
     {"name": "소프트웨어중심사업단_notice", "url": "https://swuniv.cnu.ac.kr/swuniv/board/notice.do"},
+    {"name": "소프트웨어중심대학사업단_notice", "url": "https://swuniv.cnu.ac.kr/swuniv/board/notice.do"},
+    {"name": "SW중심사업단_notice", "url": "https://swuniv.cnu.ac.kr/swuniv/board/notice.do"},
 ]

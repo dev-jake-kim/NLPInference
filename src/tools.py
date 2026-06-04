@@ -570,7 +570,8 @@ def lookup_cnu_url(keyword: str) -> str:
     logger.debug("lookup_cnu_url | matches=%d  results=%s", len(matches), matches[:5])
     if not matches:
         return f"'{keyword}'에 해당하는 URL을 찾지 못했습니다. 다른 키워드로 검색하세요."
-    return "\n".join(matches[:15])
+    result = "\n".join(matches[:15])
+    return result + "\n→ 위 URL 중 하나를 fetch_cnu_page(url=...) 로 조회하세요."
 
 
 @tool
