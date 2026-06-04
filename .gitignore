@@ -37,6 +37,9 @@ model/*_result.csv
 outputs/result.csv
 docs/classifier_improvement.md
 
+# eval 중간 산출물 (src/ 기준 상대경로로 저장됨 — 정본은 docs/eval/)
+src/docs/
+
 # Secrets
 .env
 
