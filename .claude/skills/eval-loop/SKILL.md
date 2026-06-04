@@ -91,12 +91,19 @@ Claude가 직접 판단하는 기준:
 
   3. PROPOSE — 개선 후보 목록에서 최대 3건 선정 (사용자 확인 권장)
 
-  4. APPLY   — 코드/프롬프트/데이터 변경, git commit
+  4. APPLY   — 코드/프롬프트/데이터 변경
+              변경 파일을 논리 단위로 묶어 git commit (라운드당 최대 3개 커밋):
+              ① 코드 변경 (chain.py, tools.py, urls.py 등)
+              ② eval 데이터 수정 (queries.py, judge.py 등)
+              ③ 문서 (docs/eval/round-{N}.md, score-trend.md, SKILL.md)
 
   5. VERIFY  — 쿼리셋 재실행 + 회귀(pass→fail) 검사
 
-  6. RECORD  — docs/eval/round-{N}.md 작성, score-trend.md 갱신
-              (src/docs/eval/ → docs/eval/ 로 복사)
+  6. RECORD  — 라운드 문서 작성 및 커밋
+              a. src/docs/eval/round-{N}.json → docs/eval/round-{N}.json 복사
+              b. docs/eval/round-{N}.md 작성 (변경·지표·분석·다음 후보 포함)
+              c. docs/eval/score-trend.md 갱신
+              d. git add docs/eval/ && git commit "docs: eval round-{N} 결과"
 
 쿼리셋 부분 교체 (라운드 완료 후):
   - 잘 답변한 쿼리(탈출 모드 없음 + 중복 0 + 답변 품질 양호)의 절반을 새 쿼리로 교체
