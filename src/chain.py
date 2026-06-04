@@ -173,6 +173,17 @@ _TOOL_DESCRIPTIONS = "\n".join(
 )
 
 _HINT_MARKER = "_hint"
+_CHAINING_TOOLS = {"lookup_cnu_url"}  # 중간 도구 — 결과가 있어도 다음 도구 호출 허용
+
+
+def _has_final_results(records: list[dict]) -> bool:
+    """최종 결과(중간 도구 아님, 차단 아님)가 하나라도 있으면 True."""
+    return any(
+        r.get("tool_name") not in _CHAINING_TOOLS
+        and "[중복 차단]" not in r.get("result_text", "")
+        and r.get("tool_name") != _HINT_MARKER
+        for r in records
+    )
 
 
 class RoundBasedAgent:
@@ -322,12 +333,13 @@ class RoundBasedAgent:
         prev_round_raw: list[dict] = []
         all_tool_calls: list[dict] = []
         call_counts: dict = {}
+        force_final = False
         flat_iter = 0
 
         logger.info("[질문] %s", question)
 
         for rnd in range(1, max_rounds + 1):
-            system_content = self._build_system(rag_context, findings, prev_round_raw)
+            system_content = self._build_system(rag_context, findings, prev_round_raw, is_final=force_final)
 
             msgs = [SystemMessage(system_content), HumanMessage(question)]
             _log_context(f"Round {rnd}/{max_rounds}", msgs)
@@ -387,6 +399,7 @@ class RoundBasedAgent:
                     findings.append(f"[라운드 {rnd - 1} 요약] {summary}")
 
             prev_round_raw = round_records
+            force_final = _has_final_results(round_records)
 
         # 탈출 모드 — max_rounds 소진 또는 LLM 오류
         logger.info("[탈출 모드] %d 라운드 소진 → 자유 답변", max_rounds)
