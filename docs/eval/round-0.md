@@ -1,88 +1,108 @@
-# 평가 라운드 0 — 2026-06-01
+# 평가 라운드 0 — 2026-06-04 (Baseline)
 
 ## 1. 이번 라운드 변경
-*(직접 기입 — 라운드 실행 후 개선 내용 추가)*
 
 | # | 카테고리 | 변경 내용 | 파일 | 개선 차원 |
 |---|---------|----------|------|---------|
-| — | — | (Round 0 baseline, 변경 없음) | — | — |
+| — | — | Round 0 baseline, 변경 없음 | — | — |
+
+---
 
 ## 2. 점수 요약
 
-| 차원 | 이번 | 이전 | 델타 |
-|------|------|------|------|
-| accuracy | 3.57 | — | — |
-| completeness | 3.57 | — | — |
-| grounding | 3.86 | — | — |
-| helpfulness | 3.71 | — | — |
-| overall | 3.71 | — | — |
+### judge 채점 (1~5점, judge_error 7건 제외 후 8건 평균)
 
-| 지표 | 이번 | 이전 | 델타 |
-|------|------|------|------|
-| 도구 통과율(%) | 80 | — | — |
-| 중복 호출 | 0 | — | — |
+| 차원 | Round 0 | 이전 | 델타 |
+|------|---------|------|------|
+| accuracy | 1.88 | — | — |
+| completeness | 2.75 | — | — |
+| grounding | 1.50 | — | — |
+| helpfulness | 2.38 | — | — |
+| **overall** | **2.00** | — | — |
+
+### 객관 지표
+
+| 지표 | Round 0 | 이전 | 델타 |
+|------|---------|------|------|
+| ✅ pass | 1 / 15 (7%) | — | — |
+| ⚠️ warn | 11 / 15 (73%) | — | — |
+| ❌ fail | 3 / 15 (20%) | — | — |
+| 도구 통과율 | 80% (12/15) | — | — |
+| **중복 호출** | **30** | — | — |
 | 빈 답변 | 0 | — | — |
-| judge_error | 8 | — | — |
-| 평균 응답(s) | 23.8 | — | — |
+| judge_error | 7 / 15 | — | — |
+| 평균 응답 시간 | 34.0s | — | — |
+
+---
 
 ## 3. 쿼리별 결과
 
-| ID | 유형 | answerable | 호출 도구 | 도구판정 | judge | 중복 | 회귀 | 판정 |
-|----|------|-----------|----------|---------|-------|------|------|------|
-| EQ01 | 단일 | ✅ | route_time_tool | ✅ | 5 | 0 |  | ✅ |
-| EQ02 | 단일 | ✅ | cnu_menu_tool | ✅ | 5 | 0 |  | ✅ |
-| EQ03 | 단일 | ✅ | web_search_tool | ✅ | ERR | 0 |  | ⚠️ |
-| EQ04 | 단일 | ✅ | route_time_tool | ✅ | ERR | 0 |  | ⚠️ |
-| EQ05 | 단일 | ✅ | search_knowledge_base, lookup_cnu_url, search_knowledge_base, search_knowledge_base | ✅ | 4 | 0 |  | ✅ |
-| EQ06 | 체인 | ✅ | lookup_cnu_url, fetch_cnu_page | ✅ | 5 | 0 |  | ✅ |
-| EQ07 | 체인 | ❌ | lookup_cnu_url, fetch_cnu_page, lookup_cnu_url, search_knowledge_base | ✅ | ERR | 0 |  | ⚠️ |
-| EQ08 | 체인 | ❌ | lookup_cnu_url, search_knowledge_base, search_knowledge_base, search_knowledge_base | ✅ | 2 | 0 |  | ✅ |
-| EQ09 | 체인 | ✅ | nearby_places_tool | ❌ 미호출: ['route_time_tool'] | ERR | 0 |  | ❌ |
-| EQ10 | 체인 | ✅ | lookup_cnu_url, fetch_cnu_page | ✅ | ERR | 0 |  | ⚠️ |
-| EQ11 | 체인 | ✅ | nearby_places_tool | ❌ 미호출: ['route_time_tool'] | ERR | 0 |  | ❌ |
-| EQ12 | 체인 | ❌ | lookup_cnu_url, search_knowledge_base, search_knowledge_base, lookup_cnu_url | ❌ 미호출: ['fetch_cnu_page'] | 3 | 0 |  | ❌ |
-| EQ13 | 복합 | ✅ | cnu_menu_tool, nearby_places_tool | ✅ | ERR | 0 |  | ⚠️ |
-| EQ14 | 복합 | ✅ | route_time_tool, nearby_places_tool | ✅ | ERR | 0 |  | ⚠️ |
-| EQ15 | 복합 | ✅ | web_search_tool, lookup_cnu_url, fetch_cnu_page | ✅ | 2 | 0 |  | ✅ |
+| ID | 유형 | answerable | 도구판정 | judge | 중복 | 탈출모드 | 판정 |
+|----|------|-----------|---------|-------|------|---------|------|
+| EQ01 | 단일 | ✅ | ✅ | ERR | 1 | — | ⚠️ |
+| EQ02 | 단일 | ✅ | ✅ | ERR | 0 | — | ⚠️ |
+| EQ03 | 단일 | ✅ | ✅ | 1 | 3 | ✅ | ⚠️ |
+| EQ04 | 단일 | ✅ | ✅ | 2 | 2 | ✅ | ⚠️ |
+| EQ05 | 단일 | ✅ | ✅ | 4 | 0 | — | ✅ |
+| EQ06 | 체인 | ✅ | ✅ | 2 | 2 | ✅ | ⚠️ |
+| EQ07 | 체인 | ❌ | ❌ `fetch_cnu_page` 미호출 | 2 | 0 | ✅ | ❌ |
+| EQ08 | 체인 | ❌ | ❌ `search_knowledge_base` 미호출 | 1 | 2 | ✅ | ❌ |
+| EQ09 | 복합 | ✅ | ✅ | ERR | 1 | — | ⚠️ |
+| EQ10 | 체인 | ✅ | ✅ | ERR | 1 | ✅ | ⚠️ |
+| EQ11 | 체인 | ✅ | ❌ `route_time_tool` 미호출 | ERR | 0 | — | ❌ |
+| EQ12 | 체인 | ❌ | ✅ | 2 | 3 | ✅ | ⚠️ |
+| EQ13 | 복합 | ✅ | ✅ | 2 | 6 | ✅ | ⚠️ |
+| EQ14 | 복합 | ✅ | ✅ | ERR | 2 | — | ⚠️ |
+| EQ15 | 복합 | ✅ | ✅ | ERR | 7 | ✅ | ⚠️ |
+
+---
 
 ## 4. 회귀 분석
 
-신규 회귀 없음.
+Round 0은 baseline이므로 회귀 없음.
+
+---
 
 ## 5. 근본 원인 분석
 
-### EQ09, EQ11 — route_time_tool 미호출 (❌)
-- 패턴: `nearby_places_tool` 결과로 카페/편의점 목록을 얻은 뒤, 에이전트가 route_time_tool 없이 이동 시간을 직접 생성해 답변 종료.
-- "거기서 ~까지 얼마나 걸려?" 부분을 도구 결과 없이 지식 기반으로 처리 → TC05 회귀와 동일 패턴.
-- 원인: 시스템 프롬프트에 "거리/이동시간은 반드시 route_time_tool로만" 규칙 부재.
+### 문제 1: 동일 툴 반복 호출 (중복 30회, 탈출 모드 9건)
 
-### EQ12 — fetch_cnu_page 미호출 (❌)
-- `취업지원본부`가 urls.py에 없음 → `lookup_cnu_url` 실패 → `search_knowledge_base` fallback × 2 → fetch 없이 답변.
-- answerable:false이지만 expected_tools에 fetch_cnu_page가 있어서 ❌ 판정.
-- 근본: P5 데이터 부재 (urls.py 미등재).
+툴 결과를 받은 뒤에도 LLM이 동일 인자로 같은 툴을 반복 호출.
+`_build_system`에 "결과가 있으면 즉시 답변" 규칙이 없음.
+이전에 있던 중복 차단 로직(`seen_call_keys`)을 제거한 것도 영향.
 
-### EQ08, EQ15 — judge score 2/5
-- **EQ08** (SW중심사업단, answerable:false): lookup 실패 후 search_knowledge_base 결과로 "모른다"가 아닌 부정확한 내용을 답변 → grounding 저하.
-- **EQ15** (뉴스+공지 복합): 뉴스 검색은 잘 됐으나 컴공 공지 일부가 누락되거나 형식이 불명확 → completeness 저하.
+- EQ03: `web_search_tool` × 4 → 탈출 모드, judge=1
+- EQ13: `cnu_menu_tool` × 4 + `nearby_places_tool` × 4 → 탈출 모드, judge=2
+- EQ15: 총 10회 호출, 중복 7
 
-### judge_error 8/15
-- EXAONE-4.5-33B reasoning 모드에서 max_tokens=2000 내 완료되지 않는 경우 발생.
-- 비결정론적 동작 — 동일 유형 쿼리(EQ01 ✅ vs EQ04 ERR, EQ06 ✅ vs EQ10 ERR)에서 성공/실패 혼재.
-- 인프라 이슈로 분류, 다음 라운드에서 judge_error 케이스 재시도 로직 검토.
+### 문제 2: `lookup_cnu_url` 키워드 미등록 (EQ08)
 
-## 6. 다음 라운드 후보
+"소프트웨어중심대학사업단" 키워드가 `urls.py`에 없어 `lookup_cnu_url`이 4라운드 동안
+결과 없이 반복됨. `search_knowledge_base` fallback도 미호출.
 
-- [x] **A2** — `chain.py::_build_system` rule 추가: "이동시간·거리 질문에는 route_time_tool을 반드시 호출" (EQ09, EQ11 수정)
-- [x] **C2** — `urls.py` 취업지원본부 + SW중심사업단 URL 추가 (EQ12, EQ08 데이터 보완)
-- [x] **A1** — `chain.py::_build_system` 복합 질문 자체점검 rule: "모든 하위 요구를 빠짐없이 답변에 포함" (EQ15 completeness 개선)
+### 문제 3: composite 쿼리에서 두 번째 툴 누락 (EQ11)
 
-## 7. judge_error / empty_answer / 이상 케이스
+`nearby_places_tool`로 카페 조회 후 `route_time_tool` 미호출.
+단일 툴 결과 수신 후 답변 완료로 오판.
 
-- judge_error: **EQ03** — judge 호출/파싱 2회 실패
-- judge_error: **EQ04** — judge 호출/파싱 2회 실패
-- judge_error: **EQ07** — judge 호출/파싱 2회 실패
-- judge_error: **EQ09** — judge 호출/파싱 2회 실패
-- judge_error: **EQ10** — judge 호출/파싱 2회 실패
-- judge_error: **EQ11** — judge 호출/파싱 2회 실패
-- judge_error: **EQ13** — judge 호출/파싱 2회 실패
-- judge_error: **EQ14** — judge 호출/파싱 2회 실패
+### 문제 4: judge_error 7건
+
+EXAONE 서버 응답 파싱 오류. 토큰 초과 또는 네트워크 타임아웃 추정.
+채점 가능한 8건 기준 overall avg=2.0.
+
+---
+
+## 6. 다음 라운드 후보 (Round 1)
+
+- [x] **A — 프롬프트**: `_build_system` 규칙 추가 — "이미 수집된 결과 있으면 동일 툴 재호출 금지, 즉시 답변" (중복 30회 → 0 목표)
+- [x] **C2 — urls.py**: SW중심사업단·취업지원본부 URL 추가 (EQ08 ❌ 해소)
+- [ ] **B1 — 파이프라인**: `_strip_thinking` 후 빈 답변 폴백 가드 (예방적)
+
+---
+
+## 7. judge_error / 이상 케이스
+
+judge_error 7건 (EQ01, EQ02, EQ09, EQ10, EQ11, EQ14, EQ15):
+- 공통점: 복합·체인 쿼리 또는 긴 tool_evidence
+- 추정 원인: EXAONE 8192 토큰 제한 초과 또는 응답 파싱 실패
+- 대응: judge.py의 `_TOTAL_EVIDENCE_CHARS` 축소 검토 (현재 600자)
