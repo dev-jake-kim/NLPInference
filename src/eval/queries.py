@@ -77,8 +77,8 @@ QUERIES: list[Query] = [
         "id": "EQ08",
         "type": "chain",
         "query": "소프트웨어중심대학사업단 최신 공지사항 알려줘",
-        "expected_tools": ["lookup_cnu_url", "search_knowledge_base"],
-        "answerable": False,  # urls.py 미등재 → search_knowledge_base fallback 기대
+        "expected_tools": ["lookup_cnu_url", "fetch_cnu_page"],
+        "answerable": True,
     },
     {
         "id": "EQ09",
@@ -105,8 +105,8 @@ QUERIES: list[Query] = [
         "id": "EQ12",
         "type": "chain",
         "query": "취업지원본부 홈페이지 주소랑 최신 공지 알려줘",
-        "expected_tools": ["lookup_cnu_url", "fetch_cnu_page"],
-        "answerable": False,  # urls.py 미등재 가능성
+        "expected_tools": ["lookup_cnu_url", "cnu_notice_tool"],
+        "answerable": True,
     },
     # ── composite (3개) ──────────────────────────────────────────────────────
     {
