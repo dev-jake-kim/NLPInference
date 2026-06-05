@@ -26,7 +26,7 @@ QUERIES: list[Query] = [
     {
         "id": "EQ01",
         "type": "single",
-        "query": "충남대 졸업요건 최소 학점이 몇 학점이야?",
+        "query": "학사경고 받으면 어떻게 되는 거야?",
         "expected_tools": ["search_knowledge_base"],
         "answerable": True,
     },
@@ -40,29 +40,29 @@ QUERIES: list[Query] = [
     {
         "id": "EQ03",
         "type": "single",
-        "query": "오늘 생활관 저녁 메뉴 뭐야?",
-        "expected_tools": ["cnu_menu_tool"],
+        "query": "충남대 학생처 최신 공지사항 알려줘",
+        "expected_tools": ["cnu_notice_tool"],
         "answerable": True,
     },
     {
         "id": "EQ04",
         "type": "single",
-        "query": "장학금 받으려면 어떤 조건이 필요해?",
+        "query": "재수강 신청은 몇 학점까지 할 수 있어?",
         "expected_tools": ["search_knowledge_base"],
         "answerable": True,
     },
     {
         "id": "EQ05",
-        "type": "single",
-        "query": "이번 학기 수강신청 기간이 언제야?",
-        "expected_tools": ["academic_calendar_tool"],
+        "type": "composite",
+        "query": "이번 여름 방학이 언제부터야? 그리고 충남대 셔틀버스 운행 정보도 알려줘",
+        "expected_tools": ["academic_calendar_tool", "shuttle_bus_tool"],
         "answerable": True,
     },
     # ── chain (7개) ──────────────────────────────────────────────────────────
     {
         "id": "EQ06",
         "type": "chain",
-        "query": "컴퓨터인공지능학부 최신 공지사항 3개 제목 알려줘",
+        "query": "공과대학 최신 공지사항 알려줘",
         "expected_tools": ["lookup_cnu_url", "fetch_cnu_page"],
         "answerable": True,
     },
@@ -76,7 +76,7 @@ QUERIES: list[Query] = [
     {
         "id": "EQ08",
         "type": "chain",
-        "query": "소프트웨어중심대학사업단 최신 공지사항 알려줘",
+        "query": "자연과학대학 최신 공지사항 알려줘",
         "expected_tools": ["lookup_cnu_url", "fetch_cnu_page"],
         "answerable": True,
     },
@@ -97,8 +97,8 @@ QUERIES: list[Query] = [
     {
         "id": "EQ11",
         "type": "single",
-        "query": "공대 근처 스터디카페 어디 있어?",
-        "expected_tools": ["nearby_places_tool"],
+        "query": "충남대 연구 성과 관련 최신 뉴스 검색해줘",
+        "expected_tools": ["web_search_tool"],
         "answerable": True,
     },
     {
@@ -126,7 +126,7 @@ QUERIES: list[Query] = [
     {
         "id": "EQ15",
         "type": "composite",
-        "query": "충남대 최신 취업 관련 뉴스 검색하고, 컴퓨터인공지능학부 공지사항도 알려줘",
+        "query": "충남대 최신 연구 뉴스 검색하고, 소프트웨어중심대학사업단 공지사항도 알려줘",
         "expected_tools": ["web_search_tool", "lookup_cnu_url", "fetch_cnu_page"],
         "answerable": True,
     },

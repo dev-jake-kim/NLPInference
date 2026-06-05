@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 _HEDGING_PATTERNS: list[str] = [
     "정확하지 않을 수 있",
     "정확하지 않을 수도",
-    "확인이 필요",
+    "직접 확인이 필요",
     "확실하지 않",
     "불확실",
     "최신 정보가 아닐",

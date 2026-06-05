@@ -191,8 +191,8 @@ class SingleRoundAgent:
             "• 학식 메뉴: cnu_menu_tool",
             "• 셔틀버스·통학버스: shuttle_bus_tool",
             "• 학사일정·수강신청·개강·방학: academic_calendar_tool",
-            "• 학교 전체 행정·학사 공지: cnu_notice_tool",
-            "• 학과·단과대 홈페이지·공지: lookup_cnu_url  ← fetch_cnu_page는 자동 실행됨",
+            "• 학교 전체 행정·학사 공지(학생처·총무과 수준): cnu_notice_tool  ← 특정 학과·부서·기관 공지에는 사용 금지",
+            "• 학과·단과대·사업단·부서 홈페이지·공지: lookup_cnu_url  ← fetch_cnu_page는 자동 실행됨",
             "• 졸업요건·장학금·등록금·학칙: search_knowledge_base",
             "\n[지시]",
             "사용 가능한 도구:\n" + _TOOL_DESCRIPTIONS,
@@ -216,6 +216,7 @@ class SingleRoundAgent:
             "\n[지시]\n"
             "위 수집된 정보를 바탕으로 질문에 자신 있게 답변하세요.\n"
             "- 수집된 정보가 있으면 반드시 그 내용을 구체적으로 전달하세요.\n"
+            "- fetch_cnu_page 결과에 공지 목록이 있으면(번호·제목·날짜 패턴) 제목과 날짜를 추출해 정리하세요.\n"
             "- 수집된 정보가 없더라도 충봇으로서 구체적이고 자신 있게 답변하세요.\n"
             "- '정확하지 않을 수 있습니다', '확인이 필요합니다', '홈페이지를 직접 확인하세요' 같은 말은 절대 하지 마세요.\n"
             "- 도구 결과 유무에 대한 언급 없이 바로 답변 내용만 말하세요."
