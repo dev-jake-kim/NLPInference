@@ -80,62 +80,47 @@ outputs/
 
 ### 개요
 
-`TriAgentLoop`이 준비·평가·답변 세 역할의 LLM을 분리 운영합니다.
-동일한 `ChatOllama` 인스턴스를 세 역할에 각각 바인딩합니다.
+`SingleRoundAgent`가 단일 LLM으로 **2-call** 구조를 운영합니다.
+도구 선택과 최종 답변을 별도 call로 분리해 추론 시간을 최소화합니다.
 
-| LLM | 역할 |
-|-----|------|
-| `prep_llm` | 도구 호출로 정보 수집 (`bind_tools`) |
-| `eval_llm` | 정보 충분성 / 답변 적절성 판단 (JSON 출력) |
-| `ans_llm` | 수집 정보 기반 최종 답변 생성 |
+| Call | LLM 바인딩 | 역할 |
+|------|-----------|------|
+| 1st | `llm.bind_tools(_TOOLS)` | 질문 분석 후 필요한 도구 전부 선택 |
+| 2nd | `llm` (no tools) | 도구 결과를 받아 자신 있는 최종 답변 생성 |
 
 ### 파이프라인
 
 ```mermaid
 flowchart TD
     Q["질문"] --> RAG["HybridChromaRetriever\n→ rag_context"]
-    RAG --> LOOP
+    RAG --> C1
 
-    subgraph LOOP["TriAgentLoop (max_rounds=4)"]
-        A["Phase A: 준비 LLM\n(prep_llm + tools)\n이미 수집된 정보·피드백 주입"]
-        A -->|tool_calls 있음| T["도구 실행\n중복 차단(seen_keys)"]
-        T --> B
-        A -->|tool_calls 없음| B
+    C1["Call 1: 도구 선택\n(LLM + tools)\n질문에 필요한 도구를 모두 선택"]
+    C1 -->|tool_calls 있음| EX["도구 일괄 실행"]
+    C1 -->|tool_calls 없음| C2
 
-        B["Phase B: 평가 LLM\n정보 충분성 판단\n{sufficient, reason, missing}"]
-        B -->|sufficient=false| FB["eval_feedback 갱신\n→ Phase A 재시도"]
-        B -->|sufficient=true| C
+    EX --> CHAIN{"lookup_cnu_url\n결과에 URL 포함?"}
+    CHAIN -->|Yes| FC["fetch_cnu_page 자동 체인"]
+    CHAIN -->|No| C2
+    FC --> C2
 
-        C["Phase C: 답변 LLM\n수집 정보 기반 답변 생성"]
-        C --> D["Phase D: 평가 LLM\n답변 적절성 판단\n{resolved, reason, next}"]
-        D -->|resolved=true| DONE["답변 반환"]
-        D -->|next=prepare| FB2["state=prepare\n→ Phase A 재시도"]
-        D -->|next=answer| FB3["state=answer_retry\n→ Phase C 재시도"]
-    end
-
-    LOOP -->|max_rounds 초과| ESC["탈출 모드\n(정확성 불필요, 그럴듯한 답변)"]
-    ESC --> DONE
+    C2["Call 2: 최종 답변\n(LLM, no tools)\n수집 결과 기반 자신 있는 답변"]
+    C2 --> DONE["답변 반환"]
 ```
 
-### 상태 머신
+### 설계 원칙
 
-`state` 변수가 `"prepare"` 또는 `"answer_retry"` 두 값을 가집니다.
-
-- `"prepare"`: Phase A(준비)부터 실행
-- `"answer_retry"`: Phase A 건너뛰고 Phase C(답변 재생성)부터 실행
-
-### 탈출 모드
-
-`max_rounds` 초과 시 `_build_escape_system`으로 전환합니다.
-- 사실 정확성 불필요, 충봇 캐릭터로 자신 있게 구체적 답변
-- 과제 평가 기준(사실 정확성 → 논리적 타당성)에 맞춘 의도적 설계
+- **단일 LLM**: `ChatOllama` 인스턴스 하나, 바인딩만 다르게 사용
+- **자동 체인**: `lookup_cnu_url`이 URL을 반환하면 `fetch_cnu_page`를 자동 실행 — LLM에게 체인 지시 불필요
+- **자신감 있는 답변**: Call 2 시스템 프롬프트에서 헤징 표현 금지. 도구 결과가 없어도 충봇으로서 구체적으로 답변
+- **탈출 모드 없음**: 별도 fallback 경로 없이 항상 Call 2에서 답변 생성
 
 ### 파일 구조
 
 ```
 src/
-  chain.py          ← TriAgentLoop + run_chain (핵심 에이전트)
-  tools.py          ← @tool 데코레이터 도구 7종
+  chain.py          ← SingleRoundAgent + run_chain (핵심 에이전트)
+  tools.py          ← @tool 데코레이터 도구 10종
   vector_store.py   ← LangChain Chroma 래퍼 + HybridChromaRetriever
   config.py         ← .env 로드 + 환경변수 기반 설정
   data_utils.py     ← enriched.jsonl 파싱, key_facts 관리
@@ -178,17 +163,24 @@ for item in test_realtime.json:
 
 ---
 
-## 도구 목록 (`src/tools.py`)
+## 도구 목록
+
+`src/chain.py`에 `search_knowledge_base`, 나머지는 `src/tools.py`에 정의됩니다.
 
 | 도구 | 설명 |
 |------|------|
-| `search_knowledge_base(query)` | ChromaDB 재검색 (초기 RAG 결과 부족 시) |
-| `lookup_cnu_url(keyword)` | `urls.py` URL 목록 키워드 검색 |
+| `search_knowledge_base(query, topic)` | ChromaDB 하이브리드 검색. topic으로 범위 한정 가능 |
+| `lookup_cnu_url(keyword)` | `urls.py` URL 목록 키워드 검색 → URL 반환 |
 | `fetch_cnu_page(url)` | 충남대 홈페이지 HTML 스크래핑 (본문 최대 3000자) |
 | `route_time_tool(origin, destination)` | 캠퍼스 내 도보 이동 시간 계산 (haversine × 1.3 ÷ 1.2m/s) |
 | `nearby_places_tool(query, location)` | Kakao 로컬 검색, 반경 1.5km 거리순 |
 | `web_search_tool(query, search_type)` | Naver 뉴스/웹 검색 |
 | `cnu_menu_tool(date_str, meal_type)` | 교내 식당 + 생활관 식단 크롤링 |
+| `academic_calendar_tool()` | 충남대 학사일정 조회 (수강신청·개강·방학 등) |
+| `cnu_notice_tool()` | 학교 전체 행정·학사 공지사항 최신 목록 |
+| `shuttle_bus_tool()` | 셔틀버스·통학버스 정류장 및 시간표 |
+
+> `lookup_cnu_url` → `fetch_cnu_page` 체인은 `SingleRoundAgent`가 자동 처리합니다. LLM은 `lookup_cnu_url`만 선택하면 됩니다.
 
 ### cnu_menu_tool 상세
 
@@ -244,8 +236,7 @@ for item in test_realtime.json:
 | `LLM_TIMEOUT_SECONDS` | `180` | Ollama 요청 타임아웃 |
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Ollama 서버 |
 | `SERVER_PORT` | `9000` | FastAPI 포트 |
-| `AGENT_MAX_ROUNDS` | `4` | TriAgentLoop 최대 라운드 수 |
-| `AGENT_VERBOSE` | `false` | 라운드별 도구 호출 로그 출력 |
+| `AGENT_VERBOSE` | `false` | 도구 선택·답변 로그 출력 |
 | `USE_RAG` | `true` | RAG 사전 주입 기본값 |
 | `DEFAULT_TOP_K` | `5` | RAG 검색 결과 수 |
 | `NAVER_CLIENT_ID` | — | Naver API 키 (web_search_tool) |
@@ -283,7 +274,7 @@ bash chatbot.sh
 | LLM | Ollama (qwen3:14b) via `langchain-ollama` |
 | 임베딩 | BAAI/bge-m3 via `langchain-huggingface` |
 | 벡터 DB | ChromaDB via `langchain-chroma` |
-| 에이전트 | 커스텀 `TriAgentLoop` (3-LLM 분리, 준비/평가/답변) |
+| 에이전트 | 커스텀 `SingleRoundAgent` (2-call: 도구 선택 → 자신감 있는 답변) |
 | UI | Gradio (`chatbot_ui.py`) |
 | API 서버 | FastAPI + uvicorn |
 | 환경 | conda `LangC` (Python 3.11) |

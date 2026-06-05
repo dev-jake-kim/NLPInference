@@ -66,8 +66,7 @@ def eval_one(query: Query, model: str | None = None, seed: int | None = None) ->
     tool_ok, tool_note = _check_tools(query, tool_names)
     dups = _count_duplicates(tool_calls)
     is_empty = not answer.strip()
-
-    # judge 채점
+    # judge 채점 (헤징 감지 포함)
     j: JudgeResult = judge_score(
         question=q_text,
         answer=answer,
@@ -75,12 +74,21 @@ def eval_one(query: Query, model: str | None = None, seed: int | None = None) ->
         answerable=query["answerable"],
     )
 
-    verdict = "✅" if (tool_ok and dups == 0 and not is_empty and not j.is_error) else (
-        "⚠️" if tool_ok else "❌"
-    )
+    # ── 판정 기준 ────────────────────────────────────────────────────
+    # ❌: 도구 미호출 | 빈 답변
+    # ⚠️: 헤징(자신감 부족) | 중복 호출
+    # ✅: 도구 호출 + 헤징 없음 + 중복 없음 + 내용 있음
+    if is_empty or not tool_names:
+        verdict = "❌"
+    elif j.is_hedging or dups > 0:
+        verdict = "⚠️"
+    else:
+        verdict = "✅"
+
+    hedge_tag = " [헤징]" if j.is_hedging else ""
     print(
         f"    {verdict} {elapsed}s | 도구: {tool_names} | "
-        f"judge={j.overall if not j.is_error else 'ERR'} | 중복={dups}"
+        f"중복={dups}{hedge_tag}"
     )
 
     return {
@@ -94,6 +102,8 @@ def eval_one(query: Query, model: str | None = None, seed: int | None = None) ->
         "tool_note": tool_note,
         "duplicates": dups,
         "empty_answer": is_empty,
+        "hedging": j.is_hedging,
+        "hedging_reason": j.reason if j.is_hedging else "",
         "elapsed": elapsed,
         "error": error,
         "judge": {
@@ -105,6 +115,7 @@ def eval_one(query: Query, model: str | None = None, seed: int | None = None) ->
             "reason": j.reason,
             "is_error": j.is_error,
             "is_empty": j.is_empty,
+            "is_hedging": j.is_hedging,
             "error_msg": j.error_msg,
         },
         "verdict": verdict,
@@ -131,16 +142,11 @@ def run_round(
     warned = sum(1 for r in results if r["verdict"] == "⚠️")
     failed = sum(1 for r in results if r["verdict"] == "❌")
     total_dups = sum(r["duplicates"] for r in results)
-    avg_overall = round(
-        sum(r["judge"]["overall"] for r in results if not r["judge"]["is_error"]) /
-        max(1, sum(1 for r in results if not r["judge"]["is_error"])), 2
-    )
-    judge_errors = sum(1 for r in results if r["judge"]["is_error"])
+    hedging_count = sum(1 for r in results if r.get("hedging"))
     empty_answers = sum(1 for r in results if r["empty_answer"])
 
     print(f"\n  결과: ✅{passed}  ⚠️{warned}  ❌{failed}  |  "
-          f"judge avg={avg_overall}  |  중복={total_dups}  |  "
-          f"빈답변={empty_answers}  |  judge_error={judge_errors}")
+          f"헤징={hedging_count}  |  중복={total_dups}  |  빈답변={empty_answers}")
     return results
 
 

@@ -26,8 +26,8 @@ QUERIES: list[Query] = [
     {
         "id": "EQ01",
         "type": "single",
-        "query": "정문에서 중앙도서관까지 걸어서 얼마나 걸려?",
-        "expected_tools": ["route_time_tool"],
+        "query": "충남대 졸업요건 최소 학점이 몇 학점이야?",
+        "expected_tools": ["search_knowledge_base"],
         "answerable": True,
     },
     {
@@ -40,15 +40,15 @@ QUERIES: list[Query] = [
     {
         "id": "EQ03",
         "type": "single",
-        "query": "충남대 최신 뉴스 검색해줘",
-        "expected_tools": ["web_search_tool"],
+        "query": "오늘 생활관 저녁 메뉴 뭐야?",
+        "expected_tools": ["cnu_menu_tool"],
         "answerable": True,
     },
     {
         "id": "EQ04",
         "type": "single",
-        "query": "생활관에서 공학대학까지 걸어서 몇 분 걸려?",
-        "expected_tools": ["route_time_tool"],
+        "query": "장학금 받으려면 어떤 조건이 필요해?",
+        "expected_tools": ["search_knowledge_base"],
         "answerable": True,
     },
     {
@@ -97,8 +97,8 @@ QUERIES: list[Query] = [
     {
         "id": "EQ11",
         "type": "single",
-        "query": "충남대 셔틀버스 정류장이랑 시간표 알려줘",
-        "expected_tools": ["shuttle_bus_tool"],
+        "query": "공대 근처 스터디카페 어디 있어?",
+        "expected_tools": ["nearby_places_tool"],
         "answerable": True,
     },
     {
@@ -111,9 +111,9 @@ QUERIES: list[Query] = [
     # ── composite (3개) ──────────────────────────────────────────────────────
     {
         "id": "EQ13",
-        "type": "single",
-        "query": "학교 전체 공지사항 최근 3개 알려줘",
-        "expected_tools": ["cnu_notice_tool"],
+        "type": "chain",
+        "query": "사범대학 최신 공지사항 알려줘",
+        "expected_tools": ["lookup_cnu_url", "fetch_cnu_page"],
         "answerable": True,
     },
     {

@@ -27,6 +27,7 @@ def _summary(results: list[dict]) -> dict[str, Any]:
         "passed": passed, "warned": warned, "failed": failed,
         "tool_pass_rate": round(tool_pass / len(results) * 100),
         "total_dups": sum(r["duplicates"] for r in results),
+        "hedging_count": sum(1 for r in results if r.get("hedging")),
         "empty_answers": sum(1 for r in results if r["empty_answer"]),
         "judge_errors": sum(1 for r in results if r["judge"]["is_error"]),
         "avg_elapsed": round(sum(r["elapsed"] for r in results) / len(results), 1),
@@ -76,10 +77,9 @@ def _build_md(round_n: int, results: list[dict], prev_results: list[dict] | None
         "|------|------|------|------|",
     ]
     for key, label in [
-        ("tool_pass_rate", "도구 통과율(%)"),
+        ("hedging_count", "헤징(자신감 부족)"),
         ("total_dups", "중복 호출"),
         ("empty_answers", "빈 답변"),
-        ("judge_errors", "judge_error"),
         ("avg_elapsed", "평균 응답(s)"),
     ]:
         c = cur[key]
@@ -88,8 +88,8 @@ def _build_md(round_n: int, results: list[dict], prev_results: list[dict] | None
 
     # 쿼리별 결과
     lines += ["", "## 3. 쿼리별 결과", "",
-              "| ID | 유형 | answerable | 호출 도구 | 도구판정 | judge | 중복 | 회귀 | 판정 |",
-              "|----|------|-----------|----------|---------|-------|------|------|------|"]
+              "| ID | 유형 | 호출 도구 | 헤징 | 중복 | 기대도구 일치 | 회귀 | 판정 |",
+              "|----|------|----------|------|------|------------|------|------|"]
 
     prev_map = {r["id"]: r for r in prev_results} if prev_results else {}
     for r in results:
@@ -98,17 +98,14 @@ def _build_md(round_n: int, results: list[dict], prev_results: list[dict] | None
         if prev_r:
             was_ok = prev_r["verdict"] in ("✅", "⚠️")
             now_fail = r["verdict"] == "❌"
-            regression = "🔴 회귀" if (was_ok and now_fail) else ""
+            regression = "🔴" if (was_ok and now_fail) else ""
         tools_str = ", ".join(r["tool_names"]) or "(없음)"
-        j = r["judge"]
-        judge_str = str(j["overall"]) if not j["is_error"] else "ERR"
-        if j["is_empty"]:
-            judge_str = "EMPTY"
-        ans_str = "✅" if r["answerable"] else "❌"
-        tool_str = "✅" if r["tool_ok"] else f"❌ {r['tool_note']}"
+        hedge_str = "⚠️" if r.get("hedging") else "—"
+        tool_match_str = "✅" if r["tool_ok"] else "—"
         lines.append(
-            f"| {r['id']} | {_TYPE_KO.get(r['type'], r['type'])} | {ans_str} | "
-            f"{tools_str} | {tool_str} | {judge_str} | {r['duplicates']} | {regression} | {r['verdict']} |"
+            f"| {r['id']} | {_TYPE_KO.get(r['type'], r['type'])} | "
+            f"{tools_str} | {hedge_str} | {r['duplicates']} | "
+            f"{tool_match_str} | {regression} | {r['verdict']} |"
         )
 
     # 회귀 분석
@@ -174,16 +171,15 @@ def update_score_trend(round_n: int, results: list[dict]) -> None:
     trend_path = EVAL_DIR / "score-trend.md"
     s = _summary(results)
     row = (
-        f"| {round_n} | {date.today()} | {s['overall']} | "
-        f"{s['accuracy']} | {s['completeness']} | {s['grounding']} | {s['helpfulness']} | "
-        f"{s['tool_pass_rate']}% | {s['total_dups']} | {s['empty_answers']} |"
+        f"| {round_n} | {date.today()} | {s['passed']} | {s['warned']} | {s['failed']} | "
+        f"{s['hedging_count']} | {s['total_dups']} | {s['empty_answers']} |"
     )
 
     if not trend_path.exists():
         header = (
-            "# 점수 추이\n\n"
-            "| 라운드 | 날짜 | overall | accuracy | completeness | grounding | helpfulness | 도구통과율 | 중복 | 빈답변 |\n"
-            "|--------|------|---------|----------|-------------|-----------|------------|---------|------|------|\n"
+            "# 충봇 평가 점수 추이\n\n"
+            "| 라운드 | 날짜 | ✅ pass | ⚠️ warn | ❌ fail | 헤징 | 중복 | 빈답변 |\n"
+            "|--------|------|--------|--------|--------|------|------|------|\n"
         )
         trend_path.write_text(header + row + "\n", encoding="utf-8")
     else:
