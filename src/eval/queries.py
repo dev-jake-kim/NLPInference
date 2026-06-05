@@ -26,7 +26,7 @@ QUERIES: list[Query] = [
     {
         "id": "EQ01",
         "type": "single",
-        "query": "학사경고 받으면 어떻게 되는 거야?",
+        "query": "충남대 수업 결석하면 어떻게 처리돼?",
         "expected_tools": ["search_knowledge_base"],
         "answerable": True,
     },
@@ -40,7 +40,7 @@ QUERIES: list[Query] = [
     {
         "id": "EQ03",
         "type": "single",
-        "query": "충남대 학생처 최신 공지사항 알려줘",
+        "query": "충남대 생활관 관련 최신 공지 알려줘",
         "expected_tools": ["cnu_notice_tool"],
         "answerable": True,
     },
@@ -69,9 +69,9 @@ QUERIES: list[Query] = [
     {
         "id": "EQ07",
         "type": "chain",
-        "query": "경영학부 홈페이지에서 교학팀 연락처 찾아줘",
+        "query": "수의과대학 홈페이지에서 동물병원 진료시간 찾아줘",
         "expected_tools": ["lookup_cnu_url", "fetch_cnu_page"],
-        "answerable": False,  # 홈페이지에 연락처 직접 노출 안 될 수 있음
+        "answerable": False,  # 홈페이지에 진료시간 직접 노출 안 될 수 있음
     },
     {
         "id": "EQ08",
@@ -83,7 +83,7 @@ QUERIES: list[Query] = [
     {
         "id": "EQ09",
         "type": "chain",
-        "query": "자연대 근처 카페 추천해줘. 그리고 거기서 중앙도서관까지 얼마나 걸려?",
+        "query": "기숙사 근처 편의점 알려줘. 거기서 학생회관까지 얼마나 걸려?",
         "expected_tools": ["nearby_places_tool", "route_time_tool"],
         "answerable": True,
     },
@@ -97,7 +97,7 @@ QUERIES: list[Query] = [
     {
         "id": "EQ11",
         "type": "single",
-        "query": "충남대 연구 성과 관련 최신 뉴스 검색해줘",
+        "query": "충남대 장학금 관련 최신 뉴스 검색해줘",
         "expected_tools": ["web_search_tool"],
         "answerable": True,
     },
@@ -112,7 +112,7 @@ QUERIES: list[Query] = [
     {
         "id": "EQ13",
         "type": "chain",
-        "query": "사범대학 최신 공지사항 알려줘",
+        "query": "약학대학 최신 공지사항 알려줘",
         "expected_tools": ["lookup_cnu_url", "fetch_cnu_page"],
         "answerable": True,
     },

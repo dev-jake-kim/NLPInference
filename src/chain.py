@@ -191,7 +191,7 @@ class SingleRoundAgent:
             "• 학식 메뉴: cnu_menu_tool",
             "• 셔틀버스·통학버스: shuttle_bus_tool",
             "• 학사일정·수강신청·개강·방학: academic_calendar_tool",
-            "• 학교 전체 행정·학사 공지(학생처·총무과 수준): cnu_notice_tool  ← 특정 학과·부서·기관 공지에는 사용 금지",
+            "• 학교 전체 행정·학사 공지(학생처·총무과 수준): cnu_notice_tool  ← 특정 학과·부서·기관 공지 및 lookup_cnu_url로 이미 해당 페이지를 가져온 경우에는 사용 금지",
             "• 학과·단과대·사업단·부서 홈페이지·공지: lookup_cnu_url  ← fetch_cnu_page는 자동 실행됨",
             "• 졸업요건·장학금·등록금·학칙: search_knowledge_base",
             "\n[지시]",
