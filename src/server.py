@@ -5,10 +5,17 @@ from typing import Any
 from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict, Field
 
-from chain import run_chain
+from chain import run_chain, warmup_llm
 from config import DEFAULT_TOP_K, LLM_MODEL, LLM_NUM_CTX, USE_RAG
 
 app = FastAPI(title="충봇 RAG Server", version="2.0.0")
+
+
+@app.on_event("startup")
+async def startup_event() -> None:
+    import asyncio
+    loop = asyncio.get_event_loop()
+    await loop.run_in_executor(None, warmup_llm)
 
 
 class ChatRequest(BaseModel):

@@ -416,6 +416,19 @@ class RoundBasedAgent:
         return {"answer": answer, "tool_calls": all_tool_calls}
 
 
+def warmup_llm(model: str | None = None) -> None:
+    """LLM 모델 로드 완료까지 대기. 본 추론 전에 한 번 호출."""
+    from langchain_core.messages import HumanMessage
+    _model = model or LLM_MODEL
+    print(f"[LLM 워밍업] {_model} 로드 중...", flush=True)
+    llm = ChatOllama(model=_model, temperature=0, num_ctx=512, timeout=300)
+    try:
+        llm.invoke([HumanMessage(content="안녕")])
+        print(f"[LLM 워밍업] 완료 — {_model}", flush=True)
+    except Exception as e:
+        print(f"[LLM 워밍업] 실패: {e}, 계속 진행", flush=True)
+
+
 def run_chain(
     question: str,
     top_k: int = DEFAULT_TOP_K,

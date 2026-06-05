@@ -143,11 +143,15 @@ def load_llm(llm_model: str | None = None) -> str:
             print(f"[Step 3] LLM 모델 선택: {matched}")
             # warm-up (로드 트리거)
             try:
-                requests.post(f"{OLLAMA_URL}/api/generate",
-                              json={"model": matched, "prompt": "안녕", "stream": False},
-                              timeout=60)
-            except Exception:
-                pass
+                r = requests.post(f"{OLLAMA_URL}/api/generate",
+                                  json={"model": matched, "prompt": "안녕", "stream": False},
+                                  timeout=300)
+                if r.ok:
+                    print(f"[Step 3] LLM 워밍업 완료: {matched}")
+                else:
+                    print(f"[Step 3] LLM 워밍업 응답 이상 (status={r.status_code}), 계속 진행")
+            except Exception as e:
+                print(f"[Step 3] LLM 워밍업 실패: {e}, 계속 진행")
             return matched
 
     raise RuntimeError(f"사용 가능한 LLM 없음. 설치된 모델: {available}")
@@ -260,7 +264,8 @@ def predict_llm(
 
     mode_tag = "text" if use_text_label else "num"
     print(f"[Step 4] LLM 분류 시작 ({llm_model}, {len(questions)}개, mode={mode_tag})")
-    for i, q in enumerate(questions):
+    from tqdm import tqdm
+    for i, q in tqdm(enumerate(questions), total=len(questions), desc="LLM 분류"):
         if use_text_label:
             key = hashlib.md5(f"{llm_model}:text:{q}".encode()).hexdigest()
         else:
@@ -278,7 +283,7 @@ def predict_llm(
                         "stream": False,
                         "options": {"temperature": 0, "seed": 42},
                     },
-                    timeout=120,
+                    timeout=300,
                 )
                 text = r.json().get("response", "")
                 label = _parse_llm_label(text, use_text_label)

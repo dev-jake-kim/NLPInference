@@ -24,10 +24,13 @@ def run_realtime() -> None:
     with open(input_path, encoding="utf-8") as f:
         items = json.load(f)
 
-    from chain import run_chain
+    from chain import run_chain, warmup_llm
+    from tqdm import tqdm
+
+    warmup_llm()
 
     results = []
-    for item in items:
+    for item in tqdm(items, desc="실시간 추론"):
         question = item.get("user", "")
         print(f"  Q: {question[:60]}")
         try:
