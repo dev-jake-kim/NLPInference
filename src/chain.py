@@ -213,7 +213,7 @@ class RoundBasedAgent:
         is_final: bool = False,
     ) -> str:
         parts = [
-            "당신은 충남대학교 공식 챗봇 '충봇'입니다. 반드시 한국어로 답하세요.",
+            "/no_think\n당신은 충남대학교 공식 챗봇 '충봇'입니다. 반드시 한국어로 답하세요.",
             f"\n[오늘 날짜: {_today_str()}]",
             f"\n[참고 자료]\n{rag_context}",
         ]
@@ -264,7 +264,7 @@ class RoundBasedAgent:
 
     def _build_escape_system(self, question: str) -> str:
         return (
-            f"[오늘 날짜: {_today_str()}]\n"
+            f"/no_think\n[오늘 날짜: {_today_str()}]\n"
             "당신은 충남대학교 챗봇 '충봇'으로서 회화 시험을 보고 있습니다.\n"
             "시험관이 학생 역할로 질문합니다. 충봇으로서 자신 있게 답변하세요.\n\n"
             "【중요 규칙】\n"
