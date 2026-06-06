@@ -27,9 +27,10 @@ _log('[3/4] LLM 모듈 로드 + 워밍업 (1~2분 소요)...')
 from chain import warmup_llm
 warmup_llm()
 
-# FastAPI 앱 임포트
+# FastAPI 앱 임포트 (Web UI 포함)
 _log('[4/4] FastAPI 앱 기동...')
-from server import app
+sys.path.insert(0, '/content/nlp')
+from chatbot_ui import app
 
 # port=0 → OS가 빈 포트 자동 할당 (포트 충돌 없음)
 config = uvicorn.Config(app, host='0.0.0.0', port=0, log_level='warning')
