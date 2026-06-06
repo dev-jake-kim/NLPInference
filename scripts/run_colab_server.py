@@ -25,24 +25,13 @@ import uvicorn
 
 PORT = int(os.getenv('SERVER_PORT', '9000'))
 
-# 이미 사용 중인 포트 해제 (재실행 시 충돌 방지)
-_log(f'[4/6] 포트 {PORT} 정리...')
-import subprocess
-try:
-    result = subprocess.run(['lsof', '-ti', f'tcp:{PORT}'], capture_output=True, text=True, timeout=3)
-    if result.stdout.strip():
-        subprocess.run(['kill', '-9'] + result.stdout.strip().split(), capture_output=True, timeout=3)
-except Exception:
-    pass
-import time; time.sleep(1)
-
 # LLM 워밍업 (서버 기동 전)
-_log('[5/6] LLM 모듈 로드 + 워밍업 (1~2분 소요)...')
+_log('[4/5] LLM 모듈 로드 + 워밍업 (1~2분 소요)...')
 from chain import warmup_llm
 warmup_llm()
 
 # FastAPI 앱 임포트
-_log('[6/6] FastAPI 앱 기동...')
+_log('[5/5] FastAPI 앱 기동...')
 from server import app
 
 config = uvicorn.Config(app, host='0.0.0.0', port=PORT, log_level='warning')
