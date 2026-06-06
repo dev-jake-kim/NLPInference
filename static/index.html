@@ -6,231 +6,312 @@
   <title>충봇</title>
   <style>
     :root {
-      --primary: #2563eb;
-      --primary-dark: #1d4ed8;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
       --bg: #ffffff;
       --border: #e5e7eb;
-      --user-bg: #2563eb;
-      --user-text: #ffffff;
-      --bot-bg: #f3f4f6;
-      --bot-text: #111827;
+      --user-bg: #f4f4f4;
+      --user-text: #0d0d0d;
+      --text: #0d0d0d;
       --muted: #6b7280;
-      --tool-bg: #eff6ff;
-      --tool-border: #bfdbfe;
+      --tool-bg: #f9fafb;
+      --tool-border: #e5e7eb;
+      --card-hover: #f9fafb;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
       background: var(--bg);
       height: 100dvh;
       display: flex;
       flex-direction: column;
-      color: var(--bot-text);
+      color: var(--text);
     }
 
     /* ── Header ── */
     header {
       position: sticky; top: 0; z-index: 10;
       display: flex; align-items: center; justify-content: center;
-      padding: 14px 20px;
+      padding: 12px 20px;
       border-bottom: 1px solid var(--border);
-      background: white;
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(8px);
     }
-    .header-title { font-size: 1rem; font-weight: 600; }
-    .header-title span { color: var(--muted); font-weight: 400; font-size: 0.85rem; margin-left: 6px; }
+    .header-title {
+      font-size: 0.95rem; font-weight: 600; color: var(--text);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .header-logo {
+      width: 26px; height: 26px; border-radius: 50%;
+      object-fit: cover; object-position: top;
+    }
     .new-btn {
       position: absolute; right: 16px;
       background: none; border: 1px solid var(--border);
       border-radius: 8px; padding: 5px 12px;
-      font-size: 0.8rem; color: var(--muted); cursor: pointer;
+      font-size: 0.78rem; color: var(--muted); cursor: pointer;
+      transition: background .15s;
     }
-    .new-btn:hover { background: #f9fafb; }
+    .new-btn:hover { background: var(--card-hover); }
 
     /* ── Chat area ── */
     #chat {
       flex: 1; overflow-y: auto;
-      padding: 32px 16px 16px;
-      display: flex; flex-direction: column; gap: 28px;
+      padding: 0 16px 16px;
+      display: flex; flex-direction: column;
     }
-    .chat-inner { max-width: 720px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 28px; }
+    .chat-inner {
+      max-width: 680px; margin: 0 auto; width: 100%;
+      display: flex; flex-direction: column; gap: 0;
+    }
 
-    /* Welcome */
+    /* ── Welcome ── */
     .welcome {
-      text-align: center; padding: 80px 20px;
-      color: var(--muted);
+      display: flex; flex-direction: column; align-items: center;
+      padding: 60px 20px 32px;
+      gap: 16px;
     }
-    .welcome h2 { font-size: 2rem; font-weight: 700; color: #111827; margin-bottom: 8px; }
-    .welcome p { font-size: 1rem; }
+    .welcome-avatar {
+      width: 80px; height: 80px; border-radius: 50%;
+      object-fit: cover; object-position: top;
+      border: 2px solid var(--border);
+    }
+    .welcome h2 {
+      font-size: 1.6rem; font-weight: 700; color: var(--text);
+      text-align: center;
+    }
+    .welcome-sub {
+      font-size: 0.9rem; color: var(--muted); text-align: center;
+    }
+    .suggestion-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 10px; width: 100%; margin-top: 8px;
+    }
+    .suggestion-card {
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; cursor: pointer; text-align: left;
+      background: white; transition: background .15s, border-color .15s;
+      font-size: 0.85rem; color: var(--text); line-height: 1.4;
+    }
+    .suggestion-card:hover {
+      background: var(--card-hover); border-color: #d1d5db;
+    }
+    .suggestion-card .card-icon { font-size: 1.1rem; margin-bottom: 6px; display: block; }
+    .suggestion-card .card-text { font-weight: 500; }
 
     /* ── Message rows ── */
-    .msg-row { display: flex; gap: 10px; align-items: flex-start; }
-    .msg-row.user { flex-direction: row-reverse; }
-
-    .avatar {
-      width: 34px; height: 34px; border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 1rem; flex-shrink: 0;
-      background: #e5e7eb;
+    .msg-row {
+      display: flex; gap: 12px; align-items: flex-start;
+      padding: 16px 0;
     }
-    .msg-row.user .avatar {
-      background: var(--primary); color: white;
-      font-size: 0.78rem; font-weight: 700;
+    .msg-row.user {
+      flex-direction: row-reverse;
+      padding: 8px 0;
     }
 
-    .bubble {
-      max-width: 80%;
+    /* Bot avatar */
+    .avatar-img {
+      width: 32px; height: 32px; border-radius: 50%;
+      object-fit: cover; object-position: top;
+      border: 1px solid var(--border);
+      flex-shrink: 0; margin-top: 2px;
+    }
+
+    /* User bubble */
+    .user-bubble {
+      max-width: 75%;
       padding: 12px 16px;
+      background: var(--user-bg);
+      color: var(--user-text);
       border-radius: 18px;
       font-size: 0.94rem;
-      line-height: 1.65;
-    }
-    .msg-row.user .bubble {
-      background: var(--user-bg); color: var(--user-text);
-      border-radius: 18px 4px 18px 18px;
-      white-space: pre-wrap; word-break: break-word;
-    }
-    .msg-row.bot .bubble {
-      background: var(--bot-bg); color: var(--bot-text);
-      border-radius: 4px 18px 18px 18px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
 
-    /* ── Thinking spinner ── */
+    /* Bot content (no bubble) */
+    .bot-content {
+      flex: 1; min-width: 0;
+      padding-top: 2px;
+    }
+
+    /* Thinking */
     .thinking {
       display: flex; align-items: center; gap: 8px;
-      color: var(--muted); font-size: 0.88rem; font-style: italic;
+      color: var(--muted); font-size: 0.88rem;
     }
-    .spinner {
-      width: 14px; height: 14px;
-      border: 2px solid #d1d5db; border-top-color: var(--primary);
-      border-radius: 50%;
-      animation: spin 0.75s linear infinite; flex-shrink: 0;
+    .dots {
+      display: flex; gap: 4px; align-items: center;
     }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    .dots span {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #d1d5db;
+      animation: bounce 1.2s ease-in-out infinite;
+    }
+    .dots span:nth-child(2) { animation-delay: .2s; }
+    .dots span:nth-child(3) { animation-delay: .4s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-5px); background: #9ca3af; }
+    }
 
-    /* ── Tool toggle ── */
+    /* Tool toggle */
     .tool-toggle {
       display: inline-flex; align-items: center; gap: 5px;
       background: var(--tool-bg); border: 1px solid var(--tool-border);
-      border-radius: 8px; padding: 4px 10px;
-      font-size: 0.8rem; color: #2563eb; cursor: pointer;
+      border-radius: 6px; padding: 3px 9px;
+      font-size: 0.76rem; color: var(--muted); cursor: pointer;
       margin-bottom: 10px; user-select: none; transition: background .15s;
     }
-    .tool-toggle:hover { background: #dbeafe; }
-    .chevron { display: inline-block; transition: transform .2s; }
+    .tool-toggle:hover { background: #f3f4f6; }
+    .chevron { display: inline-block; transition: transform .2s; font-size: 0.65rem; }
     .tool-toggle.open .chevron { transform: rotate(180deg); }
 
-    /* ── Tool panel ── */
+    /* Tool panel */
     .tool-panel {
-      display: none; margin-bottom: 10px;
+      display: none; margin-bottom: 12px;
       border: 1px solid var(--tool-border); border-radius: 8px;
-      overflow: hidden; font-size: 0.8rem;
+      overflow: hidden; font-size: 0.78rem;
     }
     .tool-panel.open { display: block; }
     .tool-table { width: 100%; border-collapse: collapse; background: white; }
     .tool-table th {
-      background: #eff6ff; padding: 6px 10px;
-      text-align: left; font-weight: 600; color: #1e40af;
-      border-bottom: 1px solid var(--tool-border);
+      background: var(--tool-bg); padding: 6px 10px;
+      text-align: left; font-weight: 600; color: var(--muted);
+      border-bottom: 1px solid var(--tool-border); font-size: 0.74rem;
     }
     .tool-table td {
-      padding: 6px 10px; border-bottom: 1px solid #f1f5f9;
+      padding: 6px 10px; border-bottom: 1px solid #f3f4f6;
       vertical-align: top;
     }
     .tool-table tr:last-child td { border-bottom: none; }
-    .td-name { white-space: nowrap; font-weight: 500; }
-    .td-args { font-family: monospace; font-size: 0.75rem; color: var(--muted); max-width: 160px; word-break: break-all; }
+    .td-name { white-space: nowrap; font-weight: 500; color: var(--text); }
+    .td-args { font-family: monospace; font-size: 0.72rem; color: var(--muted); max-width: 160px; word-break: break-all; }
     .td-preview { color: #374151; max-width: 220px; }
     .blocked-tag { color: #ef4444; }
 
-    /* ── Answer text (markdown) ── */
-    .answer { display: none; }
-    .answer h1 { font-size: 1.2rem; font-weight: 700; margin: 10px 0 4px; }
-    .answer h2 { font-size: 1.05rem; font-weight: 700; margin: 8px 0 4px; }
-    .answer h3 { font-size: 0.97rem; font-weight: 600; margin: 6px 0 3px; }
-    .answer p  { margin: 4px 0; }
-    .answer ul, .answer ol { margin: 4px 0 4px 20px; }
-    .answer li { margin: 2px 0; }
+    /* Answer markdown */
+    .answer { display: none; font-size: 0.94rem; line-height: 1.7; color: var(--text); }
+    .answer h1 { font-size: 1.15rem; font-weight: 700; margin: 12px 0 6px; }
+    .answer h2 { font-size: 1.05rem; font-weight: 700; margin: 10px 0 5px; }
+    .answer h3 { font-size: 0.97rem; font-weight: 600; margin: 8px 0 4px; }
+    .answer p  { margin: 6px 0; }
+    .answer ul, .answer ol { margin: 6px 0 6px 20px; }
+    .answer li { margin: 3px 0; }
     .answer strong { font-weight: 600; }
     .answer em { font-style: italic; }
     .answer code {
-      background: rgba(0,0,0,0.07); padding: 1px 5px;
-      border-radius: 4px; font-family: monospace; font-size: 0.87em;
+      background: #f3f4f6; padding: 2px 6px;
+      border-radius: 4px; font-family: 'SF Mono', monospace; font-size: 0.86em;
     }
     .answer pre {
-      background: rgba(0,0,0,0.06); padding: 10px 12px;
-      border-radius: 8px; overflow-x: auto; margin: 6px 0;
+      background: #f8f9fa; padding: 12px 14px;
+      border-radius: 8px; overflow-x: auto; margin: 8px 0;
+      border: 1px solid var(--border);
     }
     .answer pre code { background: none; padding: 0; }
     .answer blockquote {
-      border-left: 3px solid #d1d5db; padding-left: 12px;
-      color: var(--muted); margin: 6px 0;
+      border-left: 3px solid #d1d5db; padding-left: 14px;
+      color: var(--muted); margin: 8px 0;
     }
-    .answer table { border-collapse: collapse; margin: 6px 0; font-size: 0.9em; }
-    .answer th, .answer td { border: 1px solid var(--border); padding: 5px 10px; }
-    .answer th { background: #f9fafb; }
+    .answer table { border-collapse: collapse; margin: 8px 0; font-size: 0.9em; width: 100%; }
+    .answer th, .answer td { border: 1px solid var(--border); padding: 6px 10px; }
+    .answer th { background: var(--tool-bg); font-weight: 600; }
+
+    /* ── Divider between messages ── */
+    .msg-row + .msg-row { border-top: none; }
 
     /* ── Input area ── */
     #input-area {
-      border-top: 1px solid var(--border);
-      padding: 14px 16px 18px;
+      padding: 12px 16px 20px;
       background: white;
     }
     .input-wrap {
-      max-width: 720px; margin: 0 auto;
-      display: flex; align-items: flex-end; gap: 10px;
-      background: #f9fafb;
+      max-width: 680px; margin: 0 auto;
+      display: flex; align-items: flex-end; gap: 8px;
+      background: white;
       border: 1.5px solid var(--border);
-      border-radius: 16px; padding: 10px 12px;
+      border-radius: 16px; padding: 10px 10px 10px 16px;
       transition: border-color .15s, box-shadow .15s;
+      box-shadow: 0 1px 4px rgba(0,0,0,.06);
     }
     .input-wrap:focus-within {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(37,99,235,.1);
-      background: white;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37,99,235,.08), 0 1px 4px rgba(0,0,0,.06);
     }
     #msg-input {
       flex: 1; border: none; background: transparent;
       font-size: 0.94rem; font-family: inherit; line-height: 1.5;
       resize: none; outline: none;
       min-height: 24px; max-height: 160px;
+      color: var(--text);
     }
+    #msg-input::placeholder { color: #9ca3af; }
     #send-btn {
-      width: 34px; height: 34px; flex-shrink: 0;
+      width: 32px; height: 32px; flex-shrink: 0;
       border: none; border-radius: 10px;
-      background: var(--primary); color: white;
+      background: var(--accent); color: white;
       cursor: pointer; display: flex; align-items: center; justify-content: center;
-      transition: background .15s;
+      transition: background .15s, transform .1s;
     }
-    #send-btn:hover { background: var(--primary-dark); }
-    #send-btn:disabled { background: #d1d5db; cursor: default; }
-    #send-btn svg { width: 16px; height: 16px; }
+    #send-btn:hover { background: var(--accent-dark); }
+    #send-btn:active { transform: scale(0.95); }
+    #send-btn:disabled { background: #e5e7eb; cursor: default; }
+    #send-btn svg { width: 15px; height: 15px; }
     .input-hint {
-      text-align: center; font-size: 0.72rem; color: #9ca3af;
-      margin-top: 6px; max-width: 720px; margin-left: auto; margin-right: auto;
+      text-align: center; font-size: 0.7rem; color: #c4c9d4;
+      margin-top: 8px; max-width: 680px; margin-left: auto; margin-right: auto;
     }
   </style>
 </head>
 <body>
 
 <header>
-  <div class="header-title">🤖 충봇 <span>충남대학교 AI 챗봇</span></div>
-  <button class="new-btn" onclick="newChat()">🗑️ 새 대화</button>
+  <div class="header-title">
+    <img class="header-logo"
+         src="https://plus.cnu.ac.kr/images/kr/sub01/ci_character01.jpg"
+         alt="차차" onerror="this.style.display='none'">
+    충봇
+  </div>
+  <button class="new-btn" onclick="newChat()">새 대화</button>
 </header>
 
 <div id="chat">
   <div class="chat-inner" id="chat-inner">
     <div class="welcome" id="welcome">
-      <h2>충봇에 오신 것을 환영합니다</h2>
-      <p>졸업요건, 학사일정, 식단, 셔틀버스 등 무엇이든 물어보세요.</p>
+      <img class="welcome-avatar"
+           src="https://plus.cnu.ac.kr/images/kr/sub01/ci_character01.jpg"
+           alt="차차" onerror="this.style.fontSize='3rem';this.replaceWith(Object.assign(document.createElement('div'),{textContent:'🐴',style:'font-size:3rem'}))">
+      <h2>무엇을 도와드릴까요?</h2>
+      <p class="welcome-sub">충남대학교 AI 챗봇 충봇입니다</p>
+      <div class="suggestion-grid">
+        <button class="suggestion-card" onclick="suggest(this)">
+          <span class="card-icon">🍽️</span>
+          <span class="card-text">오늘 학식 메뉴 알려줘</span>
+        </button>
+        <button class="suggestion-card" onclick="suggest(this)">
+          <span class="card-icon">🚌</span>
+          <span class="card-text">셔틀버스 시간표 알려줘</span>
+        </button>
+        <button class="suggestion-card" onclick="suggest(this)">
+          <span class="card-icon">📅</span>
+          <span class="card-text">기말고사 일정이 언제야?</span>
+        </button>
+        <button class="suggestion-card" onclick="suggest(this)">
+          <span class="card-icon">🎓</span>
+          <span class="card-text">졸업 학점 요건 알려줘</span>
+        </button>
+      </div>
     </div>
   </div>
 </div>
 
 <div id="input-area">
   <div class="input-wrap">
-    <textarea id="msg-input" rows="1" placeholder="메시지를 입력하세요…"></textarea>
+    <textarea id="msg-input" rows="1" placeholder="충봇에게 무엇이든 물어보세요…"></textarea>
     <button id="send-btn" onclick="sendMessage()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
            stroke-linecap="round" stroke-linejoin="round">
@@ -239,15 +320,18 @@
       </svg>
     </button>
   </div>
-  <div class="input-hint">Enter로 전송 · Shift+Enter로 줄바꿈</div>
+  <div class="input-hint">Enter 전송 · Shift+Enter 줄바꿈</div>
 </div>
 
 <script>
+const CHA_CHA = 'https://plus.cnu.ac.kr/images/kr/sub01/ci_character01.jpg';
+
 const TOOL_ICONS = {
   route_time_tool:'🗺️', nearby_places_tool:'📍',
   web_search_tool:'🌐', cnu_menu_tool:'🍽️',
   lookup_cnu_url:'🔗', fetch_cnu_page:'📄',
-  search_knowledge_base:'📚',
+  search_knowledge_base:'📚', shuttle_bus_tool:'🚌',
+  academic_calendar_tool:'📅', cnu_notice_tool:'📢',
 };
 
 const chatInner = document.getElementById('chat-inner');
@@ -266,12 +350,34 @@ inputEl.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
 });
 
+/* ── suggestion card click ── */
+function suggest(btn) {
+  const text = btn.querySelector('.card-text').textContent.trim();
+  inputEl.value = text;
+  sendMessage();
+}
+
 /* ── new chat ── */
 function newChat() {
   chatInner.innerHTML = `
     <div class="welcome" id="welcome">
-      <h2>충봇에 오신 것을 환영합니다</h2>
-      <p>졸업요건, 학사일정, 식단, 셔틀버스 등 무엇이든 물어보세요.</p>
+      <img class="welcome-avatar" src="${CHA_CHA}" alt="차차">
+      <h2>무엇을 도와드릴까요?</h2>
+      <p class="welcome-sub">충남대학교 AI 챗봇 충봇입니다</p>
+      <div class="suggestion-grid">
+        <button class="suggestion-card" onclick="suggest(this)">
+          <span class="card-icon">🍽️</span><span class="card-text">오늘 학식 메뉴 알려줘</span>
+        </button>
+        <button class="suggestion-card" onclick="suggest(this)">
+          <span class="card-icon">🚌</span><span class="card-text">셔틀버스 시간표 알려줘</span>
+        </button>
+        <button class="suggestion-card" onclick="suggest(this)">
+          <span class="card-icon">📅</span><span class="card-text">기말고사 일정이 언제야?</span>
+        </button>
+        <button class="suggestion-card" onclick="suggest(this)">
+          <span class="card-icon">🎓</span><span class="card-text">졸업 학점 요건 알려줘</span>
+        </button>
+      </div>
     </div>`;
 }
 
@@ -284,30 +390,22 @@ function esc(s) {
 
 function renderMd(text) {
   let h = esc(text);
-  // fenced code blocks
   h = h.replace(/```[\w]*\n([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
-  // inline code
   h = h.replace(/`([^`]+)`/g, '<code>$1</code>');
-  // headers
   h = h.replace(/^### (.+)$/gm, '<h3>$1</h3>');
   h = h.replace(/^## (.+)$/gm,  '<h2>$1</h2>');
   h = h.replace(/^# (.+)$/gm,   '<h1>$1</h1>');
-  // bold / italic
   h = h.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   h = h.replace(/\*(.+?)\*/g,     '<em>$1</em>');
-  // blockquote
   h = h.replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>');
-  // unordered list
   h = h.replace(/((?:^- .+\n?)+)/gm, s => {
     const items = s.trim().split('\n').map(l => `<li>${l.replace(/^- /,'')}</li>`).join('');
     return `<ul>${items}</ul>`;
   });
-  // ordered list
   h = h.replace(/((?:^\d+\. .+\n?)+)/gm, s => {
     const items = s.trim().split('\n').map(l => `<li>${l.replace(/^\d+\. /,'')}</li>`).join('');
     return `<ol>${items}</ol>`;
   });
-  // paragraph breaks
   h = h.replace(/\n\n+/g, '</p><p>');
   h = h.replace(/\n/g, '<br>');
   return '<p>' + h + '</p>';
@@ -317,27 +415,28 @@ function scrollBottom() {
   chatEl.scrollTop = chatEl.scrollHeight;
 }
 
-/* ── add messages ── */
+/* ── add user message ── */
 function addUser(text) {
   document.getElementById('welcome')?.remove();
   const row = document.createElement('div');
   row.className = 'msg-row user';
-  row.innerHTML = `
-    <div class="avatar">나</div>
-    <div class="bubble">${esc(text)}</div>`;
+  row.innerHTML = `<div class="user-bubble">${esc(text)}</div>`;
   chatInner.appendChild(row);
   scrollBottom();
 }
 
+/* ── add bot message ── */
 function addBot() {
   const row = document.createElement('div');
   row.className = 'msg-row bot';
   row.innerHTML = `
-    <div class="avatar">🤖</div>
-    <div class="bubble">
+    <img class="avatar-img" src="${CHA_CHA}" alt="충봇"
+         onerror="this.style.display='none'">
+    <div class="bot-content">
       <div class="thinking">
-        <div class="spinner"></div>
-        <span class="status-label">생각 중…</span>
+        <div class="dots">
+          <span></span><span></span><span></span>
+        </div>
       </div>
       <div class="tool-area"></div>
       <div class="answer"></div>
@@ -347,12 +446,12 @@ function addBot() {
   return row;
 }
 
-/* ── tool toggle rendering ── */
+/* ── tool panel ── */
 function renderTools(botRow, calls) {
   const area = botRow.querySelector('.tool-area');
   const toggle = document.createElement('div');
   toggle.className = 'tool-toggle';
-  toggle.innerHTML = `🔧 도구 사용 (${calls.length}회) <span class="chevron">▼</span>`;
+  toggle.innerHTML = `🔧 도구 ${calls.length}회 <span class="chevron">▾</span>`;
 
   const panel = document.createElement('div');
   panel.className = 'tool-panel';
@@ -384,7 +483,7 @@ function renderTools(botRow, calls) {
   area.appendChild(panel);
 }
 
-/* ── main send ── */
+/* ── send ── */
 async function sendMessage() {
   if (streaming) return;
   const text = inputEl.value.trim();
@@ -398,8 +497,7 @@ async function sendMessage() {
   addUser(text);
   const botRow = addBot();
   const thinkingEl = botRow.querySelector('.thinking');
-  const statusLabel = botRow.querySelector('.status-label');
-  const answerEl    = botRow.querySelector('.answer');
+  const answerEl   = botRow.querySelector('.answer');
 
   let answerText = '';
   let answerStarted = false;
@@ -429,7 +527,7 @@ async function sendMessage() {
         try { data = JSON.parse(line.slice(6)); } catch { continue; }
 
         if (data.type === 'status') {
-          statusLabel.textContent = data.content;
+          /* no-op: dots animation is enough */
 
         } else if (data.type === 'tools') {
           renderTools(botRow, data.calls);
