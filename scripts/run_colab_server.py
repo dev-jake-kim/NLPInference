@@ -17,13 +17,17 @@ import nest_asyncio
 nest_asyncio.apply()
 
 import uvicorn
-from google.colab.output import eval_js
 
 PORT = int(os.getenv('SERVER_PORT', '9000'))
 
 # 이미 사용 중인 포트 해제 (재실행 시 충돌 방지)
 import subprocess
-subprocess.run(['fuser', '-k', f'{PORT}/tcp'], capture_output=True)
+try:
+    result = subprocess.run(['lsof', '-ti', f'tcp:{PORT}'], capture_output=True, text=True, timeout=3)
+    if result.stdout.strip():
+        subprocess.run(['kill', '-9'] + result.stdout.strip().split(), capture_output=True, timeout=3)
+except Exception:
+    pass
 import time; time.sleep(1)
 
 # LLM 워밍업 (서버 기동 전)
@@ -46,14 +50,11 @@ async def _start_server():
 asyncio.get_event_loop().run_until_complete(_start_server())
 
 # 접속 URL 출력
-proxy_url = eval_js(f'google.colab.kernel.proxyPort({PORT})')
-print(f'✅ 충봇 서버 실행 중')
-print(f'   Colab 프록시: {proxy_url}')
-print(f'   API 문서:     {proxy_url}/docs')
-print(f'   헬스체크:     {proxy_url}/health')
-print(f'   채팅 엔드포인트: POST {proxy_url}/chat')
+print(f'✅ 충봇 서버 실행 중 (포트 {PORT})')
+print(f'   Colab 사이드바 → 포트 탭에서 URL 확인')
+print(f'   API 문서: :{PORT}/docs  |  헬스체크: :{PORT}/health')
 print()
-print('사용 예시:')
+print('사용 예시 (같은 런타임 내):')
 print(f'  import requests')
-print(f'  r = requests.post("{proxy_url}/chat", json={{"question": "오늘 학식 메뉴 뭐야?"}}, verify=False)')
+print(f'  r = requests.post("http://localhost:{PORT}/chat", json={{"question": "오늘 학식 메뉴 뭐야?"}})')
 print(f'  print(r.json()["answer"])')
