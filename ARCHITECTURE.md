@@ -120,6 +120,7 @@ flowchart TD
 ```
 src/
   chain.py          ← SingleRoundAgent + run_chain (핵심 에이전트)
+  chat_model.py     ← Task 2 배치 추론 (MD5 캐시, test_chat.json → chat_output.json)
   tools.py          ← @tool 데코레이터 도구 10종
   vector_store.py   ← LangChain Chroma 래퍼 + HybridChromaRetriever
   config.py         ← .env 로드 + 환경변수 기반 설정
@@ -127,8 +128,9 @@ src/
   urls.py           ← 충남대 학과·게시판 URL 목록
   server.py         ← FastAPI POST /chat 엔드포인트
   chat_cli.py       ← 대화형 터미널 테스트 클라이언트
-chatbot_ui.py       ← Gradio UI (사용자 모드: /chatbot, 디버그 모드: /)
-chatbot.sh          ← 평가용 실행 스크립트
+chatbot_ui.py       ← FastAPI + SSE UI 서버 (static/index.html 서빙)
+static/index.html   ← Web UI (커스텀 HTML/CSS/JS)
+chatbot.sh          ← 평가용 실행 스크립트 (Task 2 배치 → Task 3 실시간 → UI)
 outputs/
   chat_output.json  ← [{user, model}] 평가 제출 파일
 ```
@@ -137,11 +139,11 @@ outputs/
 
 ## Task 3 — 실시간 정보 반영
 
-`realtime_model.py`가 `test_realtime.json`을 읽어 `run_chain(use_rag=True)`를 호출합니다.
+`src/realtime_model.py`가 `test_realtime.json`을 읽어 `run_chain(use_rag=True)`를 호출합니다.
 실시간성은 Task 2의 도구(식단 크롤링, 웹검색, 페이지 스크래핑)로 확보합니다.
 
 ```python
-# realtime_model.py 핵심 흐름
+# src/realtime_model.py 핵심 흐름
 for item in test_realtime.json:
     result = run_chain(item["user"], use_rag=True)
     results.append({"user": ..., "model": result["answer"]})
@@ -275,6 +277,6 @@ bash chatbot.sh
 | 임베딩 | BAAI/bge-m3 via `langchain-huggingface` |
 | 벡터 DB | ChromaDB via `langchain-chroma` |
 | 에이전트 | 커스텀 `SingleRoundAgent` (2-call: 도구 선택 → 자신감 있는 답변) |
-| UI | Gradio (`chatbot_ui.py`) |
+| UI | FastAPI + SSE + 커스텀 HTML (`chatbot_ui.py` + `static/index.html`) |
 | API 서버 | FastAPI + uvicorn |
 | 환경 | conda `LangC` (Python 3.11) |

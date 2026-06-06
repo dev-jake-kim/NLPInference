@@ -188,7 +188,7 @@ class SingleRoundAgent:
             "• 걷는 시간·경로: route_time_tool",
             "• 주변 장소·맛집·카페·편의점: nearby_places_tool",
             "• 웹 검색·최신 뉴스: web_search_tool",
-            "• 학식 메뉴: cnu_menu_tool",
+            "• 학식 메뉴·학생회관(1학·2학·3학·4학)·식당·구내식당: cnu_menu_tool",
             "• 셔틀버스·통학버스: shuttle_bus_tool",
             "• 학사일정·수강신청·개강·방학: academic_calendar_tool",
             "• 학교 전체 행정·학사 공지(학생처·총무과 수준): cnu_notice_tool  ← 특정 학과·부서·기관 공지 및 lookup_cnu_url로 이미 해당 페이지를 가져온 경우에는 사용 금지",
@@ -339,3 +339,37 @@ def run_chain(
         "sources": _extract_sources(docs),
         "tool_calls": result["tool_calls"],
     }
+
+
+def run_chain_simple(
+    question: str,
+    model: str | None = None,
+    seed: int | None = None,
+) -> dict[str, Any]:
+    """도구·RAG 없이 1문장 단답 생성. Task 2 배치 추론용."""
+    llm = ChatOllama(
+        model=model or LLM_MODEL,
+        temperature=LLM_TEMPERATURE,
+        num_ctx=LLM_NUM_CTX,
+        timeout=LLM_TIMEOUT_SECONDS,
+        **({"seed": seed} if seed is not None else {}),
+    )
+    system = "\n".join([
+        "/no_think\n당신은 충남대학교 공식 챗봇 '충봇'입니다. 반드시 한국어로 답하세요.",
+        f"\n[오늘 날짜: {_today_str()}]",
+        "\n[지시]",
+        "질문에 1문장으로 자신 있게 답변하세요.",
+        "- 실제 정보를 모르더라도 충봇으로서 자연스럽고 구체적인 문장을 생성하세요.",
+        "- '정확하지 않을 수 있습니다', '확인이 필요합니다' 같은 말은 절대 하지 마세요.",
+        "- 도구나 검색 결과 언급 없이 바로 답변 내용만 말하세요.",
+        "- 답변은 반드시 한 문장(마침표로 끝)으로 작성하세요.",
+    ])
+    msgs = [SystemMessage(system), HumanMessage(question)]
+    try:
+        resp = llm.invoke(msgs)
+        answer = _strip_emoji(_strip_thinking(resp.content))
+    except Exception as exc:
+        answer = f"답변 생성 실패: {exc}"
+    if not answer.strip():
+        answer = "죄송합니다, 답변을 생성하지 못했습니다."
+    return {"answer": answer, "tool_calls": []}
