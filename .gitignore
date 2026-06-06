@@ -42,6 +42,10 @@ src/docs/
 
 # Secrets
 .env
+scripts/google_credentials.json
+
+# Colab 패키지 (재생성 가능)
+nlp.zip
 
 # OMC
 .omc/
