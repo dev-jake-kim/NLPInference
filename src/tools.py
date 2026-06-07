@@ -145,7 +145,7 @@ class PlacesResult:
         if not self.places:
             return f"'{self.query}' 관련 장소를 찾지 못했습니다. ({self.note})"
         lines = [f"[외부 장소 검색 결과: '{self.query}' @ {self.location}]"]
-        for i, p in enumerate(self.places[:5], 1):
+        for i, p in enumerate(self.places, 1):
             name = _strip_html(p.get("title", ""))
             category = p.get("category", "")
             address = p.get("roadAddress") or p.get("address", "")
@@ -167,17 +167,15 @@ class WebSearchResult:
         if not self.items:
             return f"'{self.query}' 관련 {label} 검색 결과가 없습니다. ({self.note})"
         lines = [f"[외부 {label} 검색 결과: '{self.query}']"]
-        for i, item in enumerate(self.items[:5], 1):
+        for i, item in enumerate(self.items, 1):
             title = _strip_html(item.get("title", ""))
             description = _strip_html(item.get("description", ""))
             link = item.get("originallink") or item.get("link", "")
             pub_date = item.get("pubDate", "")
             date_str = f" ({pub_date})" if pub_date else ""
-            lines.append(f"{i}. {title}{date_str}")
-            if description:
-                lines.append(f"   {description[:120]}")
-            if link:
-                lines.append(f"   {link}")
+            desc_str = f" — {description}" if description else ""
+            link_str = f" ({link})" if link else ""
+            lines.append(f"{i}. {title}{date_str}{desc_str}{link_str}")
         lines.append(f"(출처: Naver, {self.note})")
         return "\n".join(lines)
 
@@ -206,9 +204,9 @@ class MenuResult:
 
 @tool
 def route_time_tool(origin: str, destination: str) -> str:
-    """충남대 캠퍼스 내 두 위치 사이의 도보 이동 시간을 계산합니다.
+    """두 위치 사이의 도보 이동 시간을 계산합니다. args: origin='출발지', destination='목적지'
     origin: 출발지 건물·장소명 (예: 정문, 중앙도서관, 제1학생회관, 공대)
-    destination: 목적지 건물·장소명
+    destination: 목적지 건물·장소명 (nearby_places_tool 결과의 실제 상호명 사용)
     하드코딩되지 않은 장소는 Naver 지도 API로 자동 조회합니다."""
     logger.debug("route_time_tool | IN  origin=%r  destination=%r", origin, destination)
 
@@ -251,8 +249,8 @@ def route_time_tool(origin: str, destination: str) -> str:
 
 @tool
 def nearby_places_tool(query: str, location: str = "충남대학교 정문") -> str:
-    """충남대학교 주변 장소를 Kakao 로컬 검색으로 조회합니다 (좌표 기반 거리순).
-    query: 검색어 (예: 카페, 편의점, 식당, 약국)
+    """충남대학교 주변 장소를 Kakao 로컬 검색으로 조회합니다. args: query='검색어'
+    query: 검색어 (예: 카페, 편의점, 식당, 한식, 중식)
     location: 기준 위치 — CAMPUS_COORDS 항목 또는 장소명 (기본값: 충남대학교 정문)"""
     logger.debug("nearby_places_tool | IN  query=%r  location=%r", query, location)
 
@@ -300,9 +298,8 @@ def nearby_places_tool(query: str, location: str = "충남대학교 정문") -> 
         address = doc.get("road_address_name") or doc.get("address_name", "")
         dist = doc.get("distance", "")
         dist_str = f" — {dist}m" if dist else ""
-        lines.append(f"{i}. {name}{dist_str}  ({category})")
-        if address:
-            lines.append(f"   {address}")
+        addr_str = f" / {address}" if address else ""
+        lines.append(f"{i}. {name}{dist_str}  ({category}){addr_str}")
     lines.append("(출처: Kakao 지도, 영업 여부는 방문 전 확인하세요.)")
     result = "\n".join(lines)
     logger.debug("nearby_places_tool | OUT  %r", result[:200])
@@ -557,7 +554,7 @@ def cnu_menu_tool(date_str: str = "", meal_type: str = "") -> str:
 
 @tool
 def lookup_cnu_url(keyword: str) -> str:
-    """충남대학교 학과·부서·게시판의 URL을 검색합니다.
+    """충남대학교 학과·부서·게시판의 URL을 검색합니다. args: keyword='학과명'
     keyword로 이름을 검색해 매칭되는 URL 목록을 반환합니다.
     예: '컴퓨터인공지능학부', '경영학부_notice', '인문대_공지사항'"""
     kw = keyword.lower().replace(" ", "").replace("_", "")
@@ -570,7 +567,7 @@ def lookup_cnu_url(keyword: str) -> str:
     logger.debug("lookup_cnu_url | matches=%d  results=%s", len(matches), matches[:5])
     if not matches:
         return f"'{keyword}'에 해당하는 URL을 찾지 못했습니다. 다른 키워드로 검색하세요."
-    result = "\n".join(matches[:15])
+    result = "\n".join(matches)
     return result + "\n→ 위 URL 중 하나를 fetch_cnu_page(url=...) 로 조회하세요."
 
 
@@ -606,8 +603,8 @@ def fetch_cnu_page(url: str) -> str:
         or soup.body
     )
     text = (main or soup).get_text(separator="\n", strip=True)
-    lines = [ln for ln in text.split("\n") if ln.strip()][:60]
-    result = "\n".join(lines)[:3000]
+    lines = [ln for ln in text.split("\n") if ln.strip()]
+    result = "\n".join(lines)
     logger.debug("fetch_cnu_page | 추출 lines=%d  chars=%d  preview=%r", len(lines), len(result), result[:100])
     return result
 
@@ -649,6 +646,7 @@ _ACADEMIC_CALENDAR_2026 = """\
 ■ 4월
 - 04.06(월): 수업일수 1/3선
 - 04.23(목): 수업일수 1/2선
+- 04.28(화)~05.02(금): 제1학기 중간고사
 
 ■ 5월
 - 05.01(금): 노동절
@@ -663,6 +661,7 @@ _ACADEMIC_CALENDAR_2026 = """\
 - 06.03(수): 지방선거일
 - 06.06(토): 현충일
 - 06.09~06.12: 정기휴업일 수업결손 보충강의
+- 06.15(월)~06.20(금): 제1학기 기말고사
 - 06.22(월): 하기방학 시작 / 하기 계절학기 시작
 - 06.22(월)~07.10(금): 하기 계절학기
 
@@ -696,6 +695,7 @@ _ACADEMIC_CALENDAR_2026 = """\
 - 10.08(목): 수업일수 1/3선
 - 10.09(금): 한글날
 - 10.28(수): 수업일수 1/2선
+- 10.27(화)~10.31(토): 제2학기 중간고사
 
 ■ 11월
 - 11.05~11.10: 동기 계절학기 수강신청
@@ -704,6 +704,7 @@ _ACADEMIC_CALENDAR_2026 = """\
 
 ■ 12월
 - 12.08~12.11: 정기휴업일 수업결손 보충강의
+- 12.13(일)~12.19(금): 제2학기 기말고사
 - 12.21(월): 동기방학 시작 / 동기 계절학기 시작
 - 12.21(월)~01.12(화): 동기 계절학기
 - 12.25(금): 기독탄신일
@@ -824,8 +825,8 @@ def cnu_notice_tool(query: str = "") -> str:
                 or detail_soup.body
             )
             body = (main or detail_soup).get_text(separator="\n", strip=True)
-            body_lines = [ln for ln in body.split("\n") if ln.strip()][:30]
-            body_text = "\n".join(body_lines)[:800]
+            body_lines = [ln for ln in body.split("\n") if ln.strip()]
+            body_text = "\n".join(body_lines)
         except Exception:
             body_text = "(내용 조회 실패)"
         results.append(f"[{n['date']}] {n['title']}\n{body_text}")

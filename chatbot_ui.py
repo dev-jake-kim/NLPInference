@@ -33,6 +33,7 @@ async def index():
 async def chat_stream(request: Request):
     body = await request.json()
     question: str = body.get("question", "").strip()
+    history: list = body.get("history", [])
 
     async def generate():
         if not question:
@@ -47,7 +48,7 @@ async def chat_stream(request: Request):
             def on_status(msg: str):
                 status_q.put({"type": "status", "content": msg})
             try:
-                r = run_chain(question, use_rag=False, status_cb=on_status)
+                r = run_chain(question, use_rag=False, status_cb=on_status, history=history)
                 result_holder["data"] = r
             except Exception as exc:
                 result_holder["data"] = {"answer": f"[오류] {exc}", "tool_calls": [], "sources": []}

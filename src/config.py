@@ -31,7 +31,7 @@ EMBEDDING_BATCH_SIZE = int(os.getenv("EMBEDDING_BATCH_SIZE", "128"))
 
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
 LLM_MODEL = os.getenv("LLM_MODEL", "qwen3:14b")
-LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.2"))
+LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.0"))
 LLM_NUM_CTX = int(os.getenv("LLM_NUM_CTX", "8192"))
 LLM_TIMEOUT_SECONDS = int(os.getenv("LLM_TIMEOUT_SECONDS", "180"))
 
@@ -48,6 +48,7 @@ AGENT_MAX_ITERATIONS = AGENT_MAX_ROUNDS  # deprecated alias
 AGENT_VERBOSE = os.getenv("AGENT_VERBOSE", "false").lower() == "true"
 ROUND_SUMMARY_MAX_CHARS = int(os.getenv("ROUND_SUMMARY_MAX_CHARS", "400"))
 ROUND_SUMMARIZE = os.getenv("ROUND_SUMMARIZE", "true").lower() == "true"
+JUDGE_ENABLED = os.getenv("JUDGE_ENABLED", "true").lower() == "true"
 USE_RAG = os.getenv("USE_RAG", "true").lower() == "true"
 
 LOG_FILE = os.getenv("LOG_FILE", str(BASE_DIR / "logs" / "chatbot.log"))

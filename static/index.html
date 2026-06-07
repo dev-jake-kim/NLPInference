@@ -340,6 +340,7 @@ const inputEl   = document.getElementById('msg-input');
 const sendBtn   = document.getElementById('send-btn');
 
 let streaming = false;
+let history = [];  // [{role:'user', text:''}, {role:'bot', text:''}], 최대 6개(3턴)
 
 /* ── auto-resize textarea ── */
 inputEl.addEventListener('input', () => {
@@ -359,6 +360,7 @@ function suggest(btn) {
 
 /* ── new chat ── */
 function newChat() {
+  history = [];
   chatInner.innerHTML = `
     <div class="welcome" id="welcome">
       <img class="welcome-avatar" src="${CHA_CHA}" alt="차차">
@@ -506,7 +508,7 @@ async function sendMessage() {
     const resp = await fetch('/chat/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: text }),
+      body: JSON.stringify({ question: text, history: history.slice(-6) }),
     });
 
     const reader  = resp.body.getReader();
@@ -558,6 +560,12 @@ async function sendMessage() {
     thinkingEl.style.display = 'none';
     answerEl.style.display = 'block';
     answerEl.textContent = '답변을 생성하지 못했습니다.';
+  }
+
+  if (answerText) {
+    history.push({ role: 'user', text: text });
+    history.push({ role: 'bot', text: answerText });
+    if (history.length > 6) history = history.slice(-6);
   }
 
   streaming = false;

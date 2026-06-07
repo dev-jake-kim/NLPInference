@@ -8,6 +8,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from pydantic import BaseModel, Field
+
 logger = logging.getLogger(__name__)
 
 from langchain_core.documents import Document
@@ -16,13 +18,16 @@ from langchain_core.tools import BaseTool, tool
 from langchain_ollama import ChatOllama
 
 from config import (
+    AGENT_MAX_ROUNDS,
     AGENT_VERBOSE,
     CONTEXT_LOG_FILE,
     DEFAULT_TOP_K,
+    JUDGE_ENABLED,
     LLM_MODEL,
     LLM_NUM_CTX,
     LLM_TEMPERATURE,
     LLM_TIMEOUT_SECONDS,
+    ROUND_SUMMARY_MAX_CHARS,
     TOOLS_LOG_FILE,
     USE_RAG,
 )
@@ -39,6 +44,7 @@ if TOOLS_LOG_FILE:
     ))
     _tools_logger.addHandler(_tfh)
     _tools_logger.propagate = False
+
 from data_utils import key_facts_to_text, parse_key_facts
 from tools import (
     academic_calendar_tool,
@@ -159,59 +165,192 @@ _TOOL_DESCRIPTIONS = "\n".join(
 _URL_RE = re.compile(r"https?://[^\s\n\)]+")
 
 
-class SingleRoundAgent:
+# ── Pydantic 스키마 ────────────────────────────────────────────────────────────
+
+class ToolCallSpec(BaseModel):
+    tool_name: str = Field(..., description="호출할 도구 이름")
+    args: dict = Field(default_factory=dict, description="도구 인자")
+
+
+class PlanDecision(BaseModel):
+    thought: str = Field("", description="현재 무엇을 조사해야 하는가")
+    tool_calls: list[ToolCallSpec] = Field(default_factory=list)
+
+
+class JudgeDecision(BaseModel):
+    sufficient: bool = Field(..., description="현재 수집 정보로 질문에 충분히 답할 수 있는가")
+    reason: str = Field("", description="판단 이유")
+    missing: str = Field("", description="부족하면 다음에 무엇이 필요한가")
+
+
+# ── RoundBasedAgent ────────────────────────────────────────────────────────────
+
+class RoundBasedAgent:
     """
-    2-call 단일 라운드 에이전트.
-      1. Tool selection call  — LLM이 질문을 보고 필요한 도구를 모두 선택
-      2. Tool execution       — 선택된 도구 일괄 실행
-                               lookup_cnu_url 결과에 URL 포함 시 fetch_cnu_page 자동 체인
-      3. Answer call          — 도구 결과를 모두 받아 자신 있게 최종 답변 생성
+    명시적 N-라운드 에이전트.
+      각 라운드: PLAN → EXECUTE → SUMMARIZE → JUDGE
+      N 라운드 후 또는 JUDGE sufficient 시 → ANSWER (항상 실행, 포기 금지)
     """
 
     def __init__(self, model: str | None = None, seed: int | None = None) -> None:
-        llm = ChatOllama(
+        self._llm = ChatOllama(
             model=model or LLM_MODEL,
             temperature=LLM_TEMPERATURE,
             num_ctx=LLM_NUM_CTX,
             timeout=LLM_TIMEOUT_SECONDS,
             **({"seed": seed} if seed is not None else {}),
         )
-        self._llm_with_tools = llm.bind_tools(_TOOLS)
-        self._llm = llm
+        self._planner = self._llm.with_structured_output(PlanDecision)
+        self._judge_llm = self._llm.with_structured_output(JudgeDecision)
 
-    def _build_tool_system(self, rag_context: str) -> str:
-        return "\n".join([
-            "/no_think\n당신은 충남대학교 공식 챗봇 '충봇'입니다.",
-            f"\n[오늘 날짜: {_today_str()}]",
-            f"\n[참고 자료]\n{rag_context}",
-            "\n[질문 유형별 도구]",
-            "• 걷는 시간·경로: route_time_tool",
-            "• 주변 장소·맛집·카페·편의점: nearby_places_tool",
-            "• 웹 검색·최신 뉴스: web_search_tool",
-            "• 학식 메뉴·학생회관(1학·2학·3학·4학)·식당·구내식당: cnu_menu_tool",
-            "• 셔틀버스·통학버스: shuttle_bus_tool",
-            "• 학사일정·수강신청·개강·방학: academic_calendar_tool",
-            "• 학교 전체 행정·학사 공지(학생처·총무과 수준): cnu_notice_tool  ← 특정 학과·부서·기관 공지 및 lookup_cnu_url로 이미 해당 페이지를 가져온 경우에는 사용 금지",
-            "• 학과·단과대·사업단·부서 홈페이지·공지: lookup_cnu_url  ← fetch_cnu_page는 자동 실행됨",
-            "• 졸업요건·장학금·등록금·학칙: search_knowledge_base",
-            "\n[지시]",
-            "사용 가능한 도구:\n" + _TOOL_DESCRIPTIONS,
-            "\n질문을 해결하는 데 필요한 도구를 모두 선택하세요.",
-            "- 복합 질문(A도 알려줘 + B도 알려줘)이면 각 하위 요구에 맞는 도구를 각각 선택하세요.",
-            "- lookup_cnu_url을 선택하면 fetch_cnu_page는 자동으로 실행되므로 fetch_cnu_page는 선택하지 마세요.",
-            "- 도구 없이 알 수 있는 질문이면 도구를 선택하지 마세요.",
-        ])
-
-    def _build_answer_system(self, rag_context: str, tool_results: list[dict]) -> str:
+    def _build_plan_system(
+        self, rag_context: str, findings: list[str],
+        used_calls: list[tuple[str, dict]] | None = None,
+        history: list[dict] | None = None,
+    ) -> str:
         parts = [
-            "/no_think\n당신은 충남대학교 공식 챗봇 '충봇'입니다. 반드시 한국어로 답하세요.",
+            "당신은 충남대학교 공식 챗봇 '충봇'입니다.",
             f"\n[오늘 날짜: {_today_str()}]",
             f"\n[참고 자료]\n{rag_context}",
         ]
-        if tool_results:
+        if history:
+            parts.append("\n[이전 대화 기록]")
+            for h in history:
+                role = "사용자" if h.get("role") == "user" else "충봇"
+                parts.append(f"{role}: {h.get('text', '')}")
+        if findings:
+            parts.append("\n[지금까지 수집된 정보]")
+            for i, f in enumerate(findings, 1):
+                parts.append(f"라운드 {i}: {f}")
+        if used_calls:
+            already = ", ".join(f"{n}({a})" for n, a in used_calls)
+            parts.append(f"\n[이미 호출한 도구 — 재호출 금지]\n{already}")
+        parts += [
+            "\n[질문 유형별 도구]",
+            "• 걷는 시간·경로: route_time_tool(origin='출발지', destination='목적지')  ← 목적지가 실제 상호명이어야 함; nearby_places_tool 결과를 먼저 얻은 뒤 다음 라운드에서 호출",
+            "• 주변 장소·맛집·카페·편의점: nearby_places_tool(query='검색어')",
+            "• 웹 검색·최신 뉴스·정적 데이터에 없는 정보: web_search_tool",
+            "• 학식 메뉴·학생회관(1학·2학·3학·4학)·식당·구내식당: cnu_menu_tool",
+            "• 셔틀버스·통학버스: shuttle_bus_tool",
+            "• 학사일정·수강신청·개강·방학·중간고사·기말고사: academic_calendar_tool",
+            "• 학교 전체 행정·학사 공지(학생처·총무과 수준): cnu_notice_tool  ← 특정 학과·부서 공지에는 사용 금지",
+            "• 학과·단과대·사업단·부서 홈페이지·공지: lookup_cnu_url(keyword='학과명')  ← fetch_cnu_page는 자동 실행됨",
+            "• 졸업요건·장학금·등록금·학칙: search_knowledge_base",
+            "\n[지시]",
+            "사용 가능한 도구:\n" + _TOOL_DESCRIPTIONS,
+            "\n질문을 해결하기 위해 다음에 호출할 도구 목록을 JSON으로 반환하세요.",
+            "- 이미 수집된 정보로 충분히 답할 수 있으면 tool_calls를 빈 배열([])로 반환하세요.",
+            "- [이미 호출한 도구]에 있는 도구+인자 조합은 절대 재선택하지 마세요.",
+            "- 한 도구에서 원하는 정보를 얻지 못했으면 다른 도구(예: web_search_tool)를 시도하세요.",
+            "- fetch_cnu_page는 선택하지 마세요 (lookup_cnu_url 후 자동 실행됩니다).",
+            "- 복합 질문이면 각 하위 요구에 맞는 도구를 각각 포함하세요.",
+        ]
+        return "\n".join(parts)
+
+    def _plan(
+        self, question: str, rag_context: str, findings: list[str],
+        used_calls: list[tuple[str, dict]] | None = None,
+        history: list[dict] | None = None,
+    ) -> PlanDecision:
+        system = self._build_plan_system(rag_context, findings, used_calls, history)
+        msgs = [SystemMessage(system), HumanMessage(question)]
+        _log_context("PLAN", msgs)
+        try:
+            result = self._planner.invoke(msgs)
+            # LLM이 fetch_cnu_page를 직접 선택한 경우 제거 (자동 체인으로만 실행)
+            result.tool_calls = [tc for tc in result.tool_calls if tc.tool_name != "fetch_cnu_page"]
+            return result
+        except Exception as exc:
+            logger.warning("[PLAN] structured output 실패: %s — 폴백: search_knowledge_base", exc)
+            return PlanDecision(
+                thought="폴백",
+                tool_calls=[ToolCallSpec(tool_name="search_knowledge_base", args={"query": question})],
+            )
+
+    def _execute(self, plan: PlanDecision, round_n: int, call_counts: dict) -> list[dict]:
+        records: list[dict] = []
+        for spec in plan.tool_calls:
+            name = spec.tool_name
+            args = spec.args if isinstance(spec.args, dict) else {}
+            call_key = (name, repr(sorted(args.items())))
+            call_counts[call_key] = call_counts.get(call_key, 0) + 1
+
+            tool_fn = _TOOL_REGISTRY.get(name)
+            try:
+                out = tool_fn.invoke(args) if tool_fn else f"알 수 없는 도구: {name}"
+            except Exception as exc:
+                out = f"[도구 오류] {exc}"
+
+            record = {"tool_name": name, "tool_args": args, "result_text": str(out), "iteration": round_n}
+            records.append(record)
+            _tools_logger.info("[도구] %s | 인자: %s\n%s", name, args, record["result_text"])
+
+            if AGENT_VERBOSE:
+                print(f"[R{round_n}] {name} → {str(out)[:80]}")
+
+            # lookup_cnu_url → fetch_cnu_page 자동 체인
+            if name == "lookup_cnu_url":
+                urls = _URL_RE.findall(str(out))
+                if urls:
+                    fetch_url = urls[0].rstrip(".,)")
+                    fetch_fn = _TOOL_REGISTRY.get("fetch_cnu_page")
+                    try:
+                        fetch_out = fetch_fn.invoke({"url": fetch_url}) if fetch_fn else "fetch_cnu_page 없음"
+                    except Exception as exc:
+                        fetch_out = f"[도구 오류] {exc}"
+                    fetch_record = {
+                        "tool_name": "fetch_cnu_page",
+                        "tool_args": {"url": fetch_url},
+                        "result_text": str(fetch_out),
+                        "iteration": round_n,
+                    }
+                    records.append(fetch_record)
+                    _tools_logger.info("[자동체인] fetch_cnu_page | url: %s\n%s", fetch_url, fetch_out)
+
+        return records
+
+    def _summarize_round(self, question: str, records: list[dict]) -> str:
+        if not records:
+            return "(도구 호출 없음)"
+        combined = "\n".join(f"[{r['tool_name']}]\n{r['result_text']}" for r in records)
+        sys_msg = SystemMessage(
+            f"아래 도구 실행 결과에서 질문 해결에 필요한 핵심 정보만 "
+            f"{ROUND_SUMMARY_MAX_CHARS}자 이내로 요약하세요.\n질문: {question}"
+        )
+        try:
+            resp = self._llm.invoke([sys_msg, HumanMessage(combined)])
+            return _strip_thinking(resp.content).strip()[:ROUND_SUMMARY_MAX_CHARS]
+        except Exception:
+            return combined[:ROUND_SUMMARY_MAX_CHARS]
+
+    def _judge(self, question: str, findings: list[str]) -> JudgeDecision:
+        combined = "\n".join(f"라운드 {i+1}: {f}" for i, f in enumerate(findings))
+        system = (
+            f"아래 수집 정보가 질문에 충분히 답하기에 충분하면 sufficient=true, "
+            f"부족하면 sufficient=false로 판단하세요.\n질문: {question}\n\n수집 정보:\n{combined}"
+        )
+        try:
+            return self._judge_llm.invoke([SystemMessage(system), HumanMessage("판단해주세요.")])
+        except Exception as exc:
+            logger.warning("[JUDGE] 실패: %s — 기본값 sufficient=false", exc)
+            return JudgeDecision(sufficient=False, reason=f"판단 실패: {exc}")
+
+    def _build_answer_system(self, rag_context: str, findings: list[str],
+                              history: list[dict] | None = None) -> str:
+        parts = [
+            "당신은 충남대학교 공식 챗봇 '충봇'입니다. 반드시 한국어로 답하세요.",
+            f"\n[오늘 날짜: {_today_str()}]",
+            f"\n[참고 자료]\n{rag_context}",
+        ]
+        if findings:
             parts.append("\n[수집된 정보]")
-            for r in tool_results:
-                parts.append(f"▶ {r['tool_name']}:\n{r['result_text']}")
+            for i, f in enumerate(findings, 1):
+                parts.append(f"라운드 {i}: {f}")
+        if history:
+            parts.append("\n[이전 대화 기록]")
+            for h in history:
+                role = "사용자" if h.get("role") == "user" else "충봇"
+                parts.append(f"{role}: {h.get('text', '')}")
         parts.append(
             "\n[지시]\n"
             "위 수집된 정보를 바탕으로 질문에 자신 있게 답변하세요.\n"
@@ -223,66 +362,54 @@ class SingleRoundAgent:
         )
         return "\n".join(parts)
 
-    def _run_tool(self, name: str, args: dict, call_counts: dict, iteration: int) -> dict:
-        call_key = (name, repr(sorted(args.items())))
-        call_counts[call_key] = call_counts.get(call_key, 0) + 1
-        tool_fn = _TOOL_REGISTRY.get(name)
-        try:
-            out = tool_fn.invoke(args) if tool_fn else f"알 수 없는 도구: {name}"
-        except Exception as exc:
-            out = f"[도구 오류] {exc}"
-        return {"tool_name": name, "tool_args": args, "result_text": str(out), "iteration": iteration}
-
-    def run(self, question: str, rag_context: str, status_cb: Any = None) -> dict[str, Any]:
+    def run(self, question: str, rag_context: str, status_cb: Any = None,
+            history: list[dict] | None = None) -> dict[str, Any]:
         logger.info("[질문] %s", question)
         all_tool_calls: list[dict] = []
+        findings: list[str] = []
         call_counts: dict = {}
-        iter_n = 0
+        used_calls: list[tuple[str, dict]] = []
 
-        # ── 1. Tool selection ──────────────────────────────────────────────
-        tool_sys = self._build_tool_system(rag_context)
-        msgs = [SystemMessage(tool_sys), HumanMessage(question)]
-        _log_context("도구 선택", msgs)
-        try:
-            response = self._llm_with_tools.invoke(msgs)
-            selected_calls = getattr(response, "tool_calls", None) or []
-        except Exception as exc:
-            logger.warning("[도구 선택] LLM 오류: %s", exc)
-            selected_calls = []
-
-        # ── 2. Tool execution ──────────────────────────────────────────────
-        if selected_calls:
+        for rnd in range(1, AGENT_MAX_ROUNDS + 1):
+            # ── PLAN ──────────────────────────────────────────────────────────
+            plan = self._plan(question, rag_context, findings, used_calls, history)
             if AGENT_VERBOSE:
-                print(f"[도구 선택] {[tc.get('name','') if isinstance(tc,dict) else tc.name for tc in selected_calls]}")
+                print(f"[R{rnd} PLAN] {[tc.tool_name for tc in plan.tool_calls]}")
+
+            if not plan.tool_calls:
+                if AGENT_VERBOSE:
+                    print(f"[R{rnd}] 도구 선택 없음 → 바로 답변")
+                break
+
             if status_cb:
-                names = [tc.get("name","") if isinstance(tc,dict) else tc.name for tc in selected_calls]
+                names = [tc.tool_name for tc in plan.tool_calls]
                 status_cb(f"🔍 {', '.join(names)} 사용 중...")
 
-            for tc in selected_calls:
-                name = tc.get("name", "") if isinstance(tc, dict) else getattr(tc, "name", "")
-                args = tc.get("args", {}) if isinstance(tc, dict) else getattr(tc, "args", {})
-                if not isinstance(args, dict):
-                    args = {}
-                # fetch_cnu_page는 auto-chain으로만 실행 — LLM이 직접 선택한 경우 무시
-                if name == "fetch_cnu_page":
-                    continue
-                iter_n += 1
-                record = self._run_tool(name, args, call_counts, iter_n)
-                all_tool_calls.append(record)
-                _tools_logger.info("[도구] %s | 인자: %s\n%s", name, args, record["result_text"])
+            # ── EXECUTE ───────────────────────────────────────────────────────
+            records = self._execute(plan, rnd, call_counts)
+            all_tool_calls.extend(records)
+            used_calls.extend(
+                (r["tool_name"], r["tool_args"])
+                for r in records
+                if r["tool_name"] != "fetch_cnu_page"
+            )
 
-                # lookup_cnu_url → fetch_cnu_page 자동 체인
-                if name == "lookup_cnu_url":
-                    urls = _URL_RE.findall(record["result_text"])
-                    if urls:
-                        fetch_url = urls[0].rstrip(".,)")
-                        iter_n += 1
-                        fetch_record = self._run_tool("fetch_cnu_page", {"url": fetch_url}, call_counts, iter_n)
-                        all_tool_calls.append(fetch_record)
-                        _tools_logger.info("[자동체인] fetch_cnu_page | url: %s\n%s", fetch_url, fetch_record["result_text"])
+            # ── SUMMARIZE ─────────────────────────────────────────────────────
+            summary = self._summarize_round(question, records)
+            findings.append(summary)
+            if AGENT_VERBOSE:
+                print(f"[R{rnd} SUMMARY] {summary[:100]}")
 
-        # ── 3. Answer generation ───────────────────────────────────────────
-        answer_sys = self._build_answer_system(rag_context, all_tool_calls)
+            # ── JUDGE ─────────────────────────────────────────────────────────
+            if JUDGE_ENABLED:
+                judgment = self._judge(question, findings)
+                if AGENT_VERBOSE:
+                    print(f"[R{rnd} JUDGE] sufficient={judgment.sufficient} | {judgment.reason[:80]}")
+                if judgment.sufficient:
+                    break
+
+        # ── ANSWER (항상 실행) ─────────────────────────────────────────────────
+        answer_sys = self._build_answer_system(rag_context, findings, history)
         answer_msgs = [SystemMessage(answer_sys), HumanMessage(question)]
         _log_context("최종 답변", answer_msgs)
         try:
@@ -321,6 +448,7 @@ def run_chain(
     model: str | None = None,
     seed: int | None = None,
     status_cb: Any = None,
+    history: list[dict] | None = None,
 ) -> dict[str, Any]:
     if use_rag:
         docs = get_hybrid_retriever(top_k=top_k).invoke(question)
@@ -329,9 +457,10 @@ def run_chain(
         docs = []
         rag_context = "(RAG 비활성화 — 도구를 사용해 정보를 조회하세요)"
 
-    result = SingleRoundAgent(model=model, seed=seed).run(
+    result = RoundBasedAgent(model=model, seed=seed).run(
         question, rag_context,
         status_cb=status_cb,
+        history=history or [],
     )
 
     return {
@@ -346,7 +475,7 @@ def run_chain_simple(
     model: str | None = None,
     seed: int | None = None,
 ) -> dict[str, Any]:
-    """도구·RAG 없이 1문장 단답 생성. Task 2 배치 추론용."""
+    """도구·RAG 없이 2~3문장 답변 생성. Task 2 배치 추론용."""
     llm = ChatOllama(
         model=model or LLM_MODEL,
         temperature=LLM_TEMPERATURE,

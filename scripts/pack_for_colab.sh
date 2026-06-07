@@ -22,6 +22,8 @@ zip -r "$OUTPUT" . \
   --exclude ".git/*" \
   --exclude "model/encoder_model/checkpoint-*" \
   --exclude "model/llm_cache.json" \
+  --exclude "model/chat_cache.json" \
+  --exclude "*cache*.json" \
   --exclude "nlp.zip"
 
 SIZE=$(du -sh "$OUTPUT" | cut -f1)
