@@ -1,85 +1,66 @@
-# 평가 라운드 3 — 2026-06-04
+# 평가 라운드 3 — 2026-06-08
 
 ## 1. 이번 라운드 변경
+*(직접 기입 — 라운드 실행 후 개선 내용 추가)*
 
-| # | 카테고리 | 변경 내용 | 파일 |
-|---|---------|----------|------|
-| 1 | queries | EQ05→수강신청(academic_calendar), EQ11→셔틀버스(shuttle_bus), EQ13→공지사항(cnu_notice) | queries.py |
-| 2 | B pipeline | 전체 툴 차단 시 즉시 탈출 모드 전환 | chain.py |
+| # | 카테고리 | 변경 내용 | 파일 | 개선 차원 |
+|---|---------|----------|------|---------|
+| 1 | | | | |
 
----
+## 2. 점수 요약
 
-## 2. 객관 지표 요약
+| 차원 | 이번 | 이전 | 델타 |
+|------|------|------|------|
+| accuracy | 0.0 | — | +0.0 |
+| completeness | 0.0 | — | +0.0 |
+| grounding | 0.0 | — | +0.0 |
+| helpfulness | 0.0 | — | +0.0 |
+| overall | 0.0 | — | +0.0 |
 
-| 지표 | R0 | R1 | R2 | R3 | 델타 |
-|------|----|----|----|----|------|
-| ✅ pass | 1 | 4 | 5 | 2 | -3* |
-| 탈출 모드 | 9 | 7 | 5 | 12 | +7** |
-| 중복 | 30 | 23 | 18 | 17 | -1 |
-| 빈 답변 | 0 | 1 | 0 | 0 | — |
-
-*EQ11·EQ13 교체(쉬운 ✅→새 도구), EQ05만 ✅ 유지  
-**빠른 탈출(2라운드) 증가 — 낭비 라운드는 오히려 감소
-
----
+| 지표 | 이번 | 이전 | 델타 |
+|------|------|------|------|
+| 헤징(자신감 부족) | 0 | — | +0.0 |
+| 중복 호출 | 0 | 3 | -3.0 |
+| 빈 답변 | 0 | — | +0.0 |
+| 평균 응답(s) | 389.7 | 118.2 | +271.5 |
 
 ## 3. 쿼리별 결과
 
-| ID | 유형 | 호출 도구 요약 | 중복 | 탈출 | R2→R3 | 판정 |
-|----|------|--------------|------|------|--------|------|
-| EQ01 | 단일 | route ×2 → 즉시탈출 | 1 | ✅ | — | ⚠️ |
-| EQ02 | 단일 | menu ×2 → 즉시탈출 | 1 | ✅ | — | ⚠️ |
-| EQ03 | 단일 | web_search ×2 → 즉시탈출 | 1 | ✅ | — | ⚠️ |
-| EQ04 | 단일 | route ×3 → 즉시탈출 | 1 | ✅ | — | ⚠️ |
-| EQ05 | 단일 | academic_calendar ×1 → 답변 | 0 | — | — | ✅ |
-| EQ06 | 체인 | lookup → fetch → lookup → 탈출 | 1 | ✅ | — | ⚠️ |
-| EQ07 | 체인 | lookup → fetch → lookup×2 → 탈출 | 1 | ✅ | — | ⚠️ |
-| EQ08 | 체인 | lookup ×2 → 즉시탈출 | 1 | ✅ | — | ❌ |
-| EQ09 | 복합 | nearby + route | 0 | — | — | ✅ |
-| EQ10 | 체인 | lookup ×3 → 탈출 | 1 | ✅ | ✅→❌ | ❌ |
-| EQ11 | 단일 | shuttle ×2 → 즉시탈출 | 1 | ✅ | 신규 | ⚠️ |
-| EQ12 | 체인 | (lookup+notice)×2 → 답변 | 1 | — | — | ❌ |
-| EQ13 | 단일 | cnu_notice ×2 → 즉시탈출 | 1 | ✅ | 신규 | ⚠️ |
-| EQ14 | 복합 | (route+nearby)×2 → 즉시탈출 | 2 | ✅ | — | ⚠️ |
-| EQ15 | 복합 | web+lookup 반복 → 탈출 | 4 | ✅ | — | ⚠️ |
+| ID | 유형 | 호출 도구 | 헤징 | 중복 | 기대도구 일치 | 회귀 | 판정 |
+|----|------|----------|------|------|------------|------|------|
+| EQ01 | 단일 | cnu_menu_tool | — | 0 | ✅ |  | ✅ |
+| EQ02 | 단일 | cnu_menu_tool | — | 0 | ✅ |  | ✅ |
+| EQ03 | 단일 | academic_calendar_tool | — | 0 | ✅ |  | ✅ |
+| EQ04 | 단일 | academic_calendar_tool, academic_calendar_tool | — | 0 | ✅ |  | ✅ |
+| EQ05 | 단일 | route_time_tool | — | 0 | ✅ |  | ✅ |
+| EQ06 | 단일 | nearby_places_tool, web_search_tool | — | 0 | ✅ |  | ✅ |
+| EQ07 | 단일 | shuttle_bus_tool | — | 0 | ✅ |  | ✅ |
+| EQ08 | 체인 | lookup_cnu_url, web_search_tool | — | 0 | — |  | ✅ |
+| EQ09 | 체인 | lookup_cnu_url, fetch_cnu_page | — | 0 | ✅ |  | ✅ |
+| EQ10 | 체인 | search_knowledge_base, nearby_places_tool | — | 0 | — |  | ✅ |
+| EQ11 | 체인 | cnu_menu_tool, route_time_tool | — | 0 | ✅ |  | ✅ |
+| EQ12 | 체인 | web_search_tool, search_knowledge_base | — | 0 | ✅ |  | ✅ |
+| EQ13 | 복합 | cnu_notice_tool, web_search_tool, search_knowledge_base, web_search_tool | — | 0 | ✅ |  | ✅ |
+| EQ14 | 복합 | cnu_menu_tool, academic_calendar_tool, shuttle_bus_tool | — | 0 | ✅ |  | ✅ |
+| EQ15 | 복합 | cnu_notice_tool, search_knowledge_base | — | 0 | ✅ |  | ✅ |
 
----
+## 4. 회귀 분석
 
-## 4. 근본 원인 분석
+신규 회귀 없음.
 
-**단일 도구 쿼리 패턴 (EQ01~EQ04, EQ11, EQ13):**
-도구 결과를 받아도 LLM이 즉시 답변하지 않고 동일 도구 재호출.
-soft-dedup으로 2번째 차단 → "전체 차단 즉시탈출" → 탈출 모드.
-탈출 모드 자체는 빠르게 진행되나, 정상 답변 경로가 아님.
+## 5. 근본 원인 분석 (Claude 직접 기입)
 
-**EQ10 회귀:**
-lookup 키워드를 바꿔가며 soft-dedup 우회 → fetch 미호출.
-"lookup 결과 있으면 fetch 호출" 규칙(7번)을 무시하고 다른 키워드 재탐색.
+*(이 섹션은 실행 후 Claude가 직접 분석 내용을 기입합니다.)*
 
-**fetch_cnu_page 미호출 패턴 지속:**
-lookup이 URL을 반환해도 LLM이 결과에 만족하지 못하고 다시 lookup 시도.
-체인 쿼리(EQ06, EQ07, EQ10)에서 공통 발생.
 
-**단일 도구 탈출 모드 답변 품질:**
-탈출 모드 자체 답변은 도구 결과가 시스템에 있어 hallucination 수준이 낮음.
-실질적인 답변 품질은 ⚠️ 수준에서 유지되고 있음.
+## 6. 다음 라운드 후보
 
----
+*(분석 후 개선 후보를 선정해 기입. 회귀 해소 최우선.)*
 
-## 5. 쿼리셋 교체 (Round 4)
+- [ ] (후보 1)
+- [ ] (후보 2)
+- [ ] (후보 3)
 
-잘 답변한 쿼리(✅, 중복 0): EQ05, EQ09
-절반 교체 → EQ05 교체, EQ09 유지
+## 7. judge_error / empty_answer / 이상 케이스
 
-| 교체 | 새 쿼리 | 새 도구 |
-|------|---------|--------|
-| EQ05 → | 충남대 장학금 신청 조건 알려줘 | search_knowledge_base (topic='장학금') |
-
----
-
-## 6. 다음 라운드 개선 후보
-
-- **B pipeline**: 단일 도구 쿼리에서 1회 호출 후 결과 있으면 즉시 답변 유도
-  — `prev_round_raw`가 비어있지 않으면 `_build_system(is_final=True)` 강제 적용
-- **A 프롬프트**: lookup 결과에 URL이 있으면 다음 라운드에 fetch 강제
-  — is_final=False 시 current_raw에 URL이 있으면 "fetch_cnu_page를 호출하세요" 추가
+없음.
