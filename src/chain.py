@@ -323,9 +323,19 @@ class RoundBasedAgent:
         except Exception:
             return combined[:ROUND_SUMMARY_MAX_CHARS]
 
-    def _judge(self, question: str, findings: list[str]) -> JudgeDecision:
+    def _judge(self, question: str, findings: list[str],
+               history: list[dict] | None = None) -> JudgeDecision:
         combined = "\n".join(f"라운드 {i+1}: {f}" for i, f in enumerate(findings))
+        history_block = ""
+        if history:
+            lines = [
+                f"{'사용자' if h.get('role') == 'user' else '충봇'}: {h.get('text', '')}"
+                for h in history
+            ]
+            history_block = "\n[이전 대화 기록]\n" + "\n".join(lines) + "\n"
         system = (
+            f"[오늘 날짜: {_today_str()}]\n"
+            f"{history_block}"
             f"아래 수집 정보가 질문에 충분히 답하기에 충분하면 sufficient=true, "
             f"부족하면 sufficient=false로 판단하세요.\n질문: {question}\n\n수집 정보:\n{combined}"
         )
@@ -358,7 +368,8 @@ class RoundBasedAgent:
             "- fetch_cnu_page 결과에 공지 목록이 있으면(번호·제목·날짜 패턴) 제목과 날짜를 추출해 정리하세요.\n"
             "- 수집된 정보가 없더라도 충봇으로서 구체적이고 자신 있게 답변하세요.\n"
             "- '정확하지 않을 수 있습니다', '확인이 필요합니다', '홈페이지를 직접 확인하세요' 같은 말은 절대 하지 마세요.\n"
-            "- 도구 결과 유무에 대한 언급 없이 바로 답변 내용만 말하세요."
+            "- 도구 결과 유무에 대한 언급 없이 바로 답변 내용만 말하세요.\n"
+            "- cnu_menu_tool 결과 날짜가 요청한 날짜와 다르면 '해당 날짜 메뉴는 아직 공개되지 않았습니다'라고 안내하세요."
         )
         return "\n".join(parts)
 
@@ -402,7 +413,7 @@ class RoundBasedAgent:
 
             # ── JUDGE ─────────────────────────────────────────────────────────
             if JUDGE_ENABLED:
-                judgment = self._judge(question, findings)
+                judgment = self._judge(question, findings, history)
                 if AGENT_VERBOSE:
                     print(f"[R{rnd} JUDGE] sufficient={judgment.sufficient} | {judgment.reason[:80]}")
                 if judgment.sufficient:

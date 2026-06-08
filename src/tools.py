@@ -369,6 +369,16 @@ _RELATIVE_DATE_MAP: list[tuple[tuple[str, ...], int]] = [
     (("지난달", "지난 달", "lastmonth", "last month"), -30),
 ]
 
+_WEEKDAY_MAP: dict[str, int] = {
+    "월": 0, "월요일": 0, "mon": 0, "monday": 0,
+    "화": 1, "화요일": 1, "tue": 1, "tuesday": 1,
+    "수": 2, "수요일": 2, "wed": 2, "wednesday": 2,
+    "목": 3, "목요일": 3, "thu": 3, "thursday": 3,
+    "금": 4, "금요일": 4, "fri": 4, "friday": 4,
+    "토": 5, "토요일": 5, "sat": 5, "saturday": 5,
+    "일": 6, "일요일": 6, "sun": 6, "sunday": 6,
+}
+
 
 def _resolve_relative_date(date_str: str) -> str:
     """상대 날짜 표현을 YYYY.MM.DD 절대 날짜로 변환."""
@@ -377,6 +387,14 @@ def _resolve_relative_date(date_str: str) -> str:
     for keywords, delta in _RELATIVE_DATE_MAP:
         if any(normalized == kw.replace(" ", "") for kw in keywords):
             return (today + _timedelta(days=delta)).strftime("%Y.%m.%d")
+    # "다음주 X요일" / "지난주 X요일" 패턴
+    this_monday = today - _timedelta(days=today.weekday())
+    for prefix, week_offset in [("다음주", 1), ("지난주", -1)]:
+        if normalized.startswith(prefix):
+            suffix = normalized[len(prefix):]
+            if suffix in _WEEKDAY_MAP:
+                target = this_monday + _timedelta(weeks=week_offset, days=_WEEKDAY_MAP[suffix])
+                return target.strftime("%Y.%m.%d")
     return date_str
 
 
@@ -727,11 +745,11 @@ _SHUTTLE_BUS_INFO = """\
 
 
 @tool
-def academic_calendar_tool(year: str = "2026") -> str:
+def academic_calendar_tool(year: int | str = "2026") -> str:
     """충남대학교 학사일정 데이터베이스에서 연도별 학사일정을 조회합니다.
-    year: 조회할 연도 (예: '2026', '2025')
+    year: 조회할 연도 (예: '2026', '2025', 또는 정수 2026)
     수강신청 기간, 개강일, 방학, 학위수여식 등 연간 주요 일정 반환."""
-    _ = year
+    _ = str(year)
     return _ACADEMIC_CALENDAR_2026
 
 
