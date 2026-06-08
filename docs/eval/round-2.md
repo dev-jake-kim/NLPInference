@@ -1,66 +1,66 @@
-# 평가 라운드 2 — 2026-06-04
+# 평가 라운드 2 — 2026-06-08
 
 ## 1. 이번 라운드 변경
+*(직접 기입 — 라운드 실행 후 개선 내용 추가)*
 
-| # | 카테고리 | 변경 내용 | 파일 |
-|---|---------|----------|------|
-| 1 | B1 — 파이프라인 | _strip_thinking 후 빈 답변 시 escape mode 폴백 | chain.py |
-| 2 | C2 — urls.py | 소프트웨어중심대학사업단_notice 별칭 추가 | urls.py |
-| 3 | B soft-dedup | 동일 (tool, args) 2회 이상 차단 | chain.py |
+| # | 카테고리 | 변경 내용 | 파일 | 개선 차원 |
+|---|---------|----------|------|---------|
+| 1 | | | | |
 
----
+## 2. 점수 요약
 
-## 2. 객관 지표 요약
+| 차원 | 이번 | 이전 | 델타 |
+|------|------|------|------|
+| accuracy | 0.0 | — | +0.0 |
+| completeness | 0.0 | — | +0.0 |
+| grounding | 0.0 | — | +0.0 |
+| helpfulness | 0.0 | — | +0.0 |
+| overall | 0.0 | — | +0.0 |
 
-| 지표 | Round 0 | Round 1 | Round 2 | 델타 |
-|------|---------|---------|---------|------|
-| ✅ pass | 1 | 4 | 5 | +1 |
-| ❌ fail | 3 | 2 | 4 | -2 |
-| 중복 호출 | 30 | 23 | 18 | -5 |
-| 탈출 모드 | 9 | 7 | 5 | -2 |
-| 빈 답변 | 0 | 1 | 0 | fix |
-
----
+| 지표 | 이번 | 이전 | 델타 |
+|------|------|------|------|
+| 헤징(자신감 부족) | 0 | 1 | -1.0 |
+| 중복 호출 | 3 | 2 | +1.0 |
+| 빈 답변 | 0 | — | +0.0 |
+| 평균 응답(s) | 118.2 | 32.9 | +85.3 |
 
 ## 3. 쿼리별 결과
 
-| ID | 유형 | 중복 | 탈출 | R1→R2 | 판정 |
-|----|------|------|------|--------|------|
-| EQ01 | 단일 | 1 | — | — | ⚠️ |
-| EQ02 | 단일 | 1 | — | — | ⚠️ |
-| EQ03 | 단일 | 3 | ✅ | — | ⚠️ |
-| EQ04 | 단일 | 1 | — | — | ⚠️ |
-| EQ05 | 단일 | 0 | — | — | ✅ |
-| EQ06 | 체인 | 1 | — | — | ⚠️ |
-| EQ07 | 체인 | 1 | ✅ | ⚠️→❌ | ❌ |
-| EQ08 | 체인 | 1 | ✅ | — | ❌ |
-| EQ09 | 복합 | 0 | ✅폴백 | — | ✅ |
-| EQ10 | 체인 | 0 | — | — | ✅ |
-| EQ11 | 복합 | 0 | — | — | ✅ |
-| EQ12 | 체인 | 1 | — | ⚠️→❌ | ❌ |
-| EQ13 | 복합 | 0 | — | — | ✅ |
-| EQ14 | 복합 | 2 | — | — | ⚠️ |
-| EQ15 | 복합 | 6 | ✅ | — | ❌ |
+| ID | 유형 | 호출 도구 | 헤징 | 중복 | 기대도구 일치 | 회귀 | 판정 |
+|----|------|----------|------|------|------------|------|------|
+| EQ01 | 단일 | cnu_menu_tool | — | 0 | ✅ |  | ✅ |
+| EQ02 | 단일 | cnu_menu_tool, cnu_notice_tool | — | 0 | ✅ |  | ✅ |
+| EQ03 | 단일 | academic_calendar_tool | — | 0 | ✅ |  | ✅ |
+| EQ04 | 단일 | academic_calendar_tool, academic_calendar_tool, academic_calendar_tool | — | 2 | ✅ |  | ⚠️ |
+| EQ05 | 단일 | route_time_tool | — | 0 | ✅ |  | ✅ |
+| EQ06 | 단일 | nearby_places_tool, nearby_places_tool, web_search_tool | — | 0 | ✅ |  | ✅ |
+| EQ07 | 단일 | shuttle_bus_tool | — | 0 | ✅ |  | ✅ |
+| EQ08 | 체인 | lookup_cnu_url, search_knowledge_base, search_knowledge_base, search_knowledge_base | — | 0 | — |  | ✅ |
+| EQ09 | 체인 | lookup_cnu_url, fetch_cnu_page | — | 0 | ✅ |  | ✅ |
+| EQ10 | 체인 | nearby_places_tool | — | 0 | — |  | ✅ |
+| EQ11 | 체인 | cnu_menu_tool, route_time_tool | — | 0 | ✅ |  | ✅ |
+| EQ12 | 체인 | search_knowledge_base, search_knowledge_base | — | 0 | — |  | ✅ |
+| EQ13 | 복합 | cnu_notice_tool, web_search_tool, search_knowledge_base, lookup_cnu_url, search_knowledge_base, lookup_cnu_url | — | 1 | ✅ |  | ⚠️ |
+| EQ14 | 복합 | cnu_menu_tool, academic_calendar_tool, shuttle_bus_tool | — | 0 | ✅ |  | ✅ |
+| EQ15 | 복합 | cnu_notice_tool, search_knowledge_base | — | 0 | ✅ |  | ✅ |
 
----
+## 4. 회귀 분석
 
-## 4. 근본 원인 분석
+신규 회귀 없음.
 
-EQ07 회귀: soft-dedup으로 lookup 2회 차단 → fetch 없이 탈출. LLM이 "교학팀 연락처"를 lookup으로 직접 찾으려 함.
+## 5. 근본 원인 분석 (Claude 직접 기입)
 
-EQ12 회귀: expected_tools에 fetch_cnu_page가 있으나 실제로 cnu_notice_tool이 더 적합. queries.py 수정 필요.
+*(이 섹션은 실행 후 Claude가 직접 분석 내용을 기입합니다.)*
 
-EQ15 지속 실패: 차단 메시지를 받아도 다음 라운드에 동일 도구 재시도. 전체 차단 시 즉시 탈출 로직 필요.
 
----
+## 6. 다음 라운드 후보
 
-## 5. 쿼리셋 교체 (Round 3)
+*(분석 후 개선 후보를 선정해 기입. 회귀 해소 최우선.)*
 
-EQ05→수강신청(academic_calendar), EQ11→셔틀버스(shuttle_bus), EQ13→공지사항(cnu_notice)
+- [ ] (후보 1)
+- [ ] (후보 2)
+- [ ] (후보 3)
 
----
+## 7. judge_error / empty_answer / 이상 케이스
 
-## 6. 다음 라운드 개선 후보
-
-- [x] queries.py: EQ05/EQ11/EQ13 교체 + EQ12 expected_tools 수정
-- [x] chain.py: 전체 툴 차단 시 즉시 탈출 (EQ15 무한 루프 방지)
+없음.
