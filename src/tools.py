@@ -380,17 +380,6 @@ def _resolve_relative_date(date_str: str) -> str:
     return date_str
 
 
-def _clamp_to_current_week(date_str: str) -> tuple[str, bool]:
-    """date_str(YYYY.MM.DD)을 이번 주 같은 요일로 클램프. (clamped_str, was_clamped) 반환."""
-    d = _datetime.strptime(date_str, "%Y.%m.%d").date()
-    today = _date.today()
-    week_monday = today - _timedelta(days=today.weekday())
-    week_sunday = week_monday + _timedelta(days=6)
-    if week_monday <= d <= week_sunday:
-        return date_str, False
-    clamped = week_monday + _timedelta(days=d.weekday())
-    return clamped.strftime("%Y.%m.%d"), True
-
 
 _DORM_MEAL_MAP = {"아침": "조식", "점심": "중식", "저녁": "석식"}
 _ALLERGEN_RE = _re.compile(r"\s+[\d,]+$")
@@ -469,16 +458,14 @@ def cnu_menu_tool(date_str: str = "", meal_type: str = "") -> str:
         date_str = _date.today().strftime("%Y.%m.%d")
 
     date_str = _resolve_relative_date(date_str)
-    date_str_clamp, was_clamped = _clamp_to_current_week(date_str)
-    _ = was_clamped  # 클램프 여부는 LLM에게 노출하지 않음
 
-    logger.debug("cnu_menu_tool | IN  date=%r  meal_type=%r  clamped=%s", date_str, meal_type, was_clamped)
+    logger.debug("cnu_menu_tool | IN  date=%r  meal_type=%r", date_str, meal_type)
 
     try:
         response = requests.post(
             "https://mobileadmin.cnu.ac.kr/food/index.jsp",
             data={
-                "searchYmd": date_str_clamp,
+                "searchYmd": date_str,
                 "searchLang": "OCL04.10",
                 "searchView": "cafeteria",
                 "searchCafeteria": "OCL03.02",
