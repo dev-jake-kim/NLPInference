@@ -130,9 +130,9 @@ def _extract_sources(docs: list[Document]) -> list[dict[str, str]]:
 
 
 @tool
-def search_knowledge_base(query: str, topic: str = "") -> str:
+def search_knowledge_base(query: str = "", topic: str = "") -> str:
     """충남대학교 공식 정보 DB에서 추가 정보를 검색합니다.
-    query: 검색할 키워드 또는 질문
+    query: 검색할 키워드 또는 질문 (생략 시 topic 범위 전체 검색)
     topic: 검색 범위 한정 (생략 시 전체 검색). 가능한 값:
       '학사일정', '수강신청', '졸업요건', '장학금', '등록금',
       '기숙사', '시설/캠퍼스', '취업/진로', '국제/교환학생',
@@ -244,6 +244,8 @@ class RoundBasedAgent:
             "- 한 도구에서 원하는 정보를 얻지 못했으면 다른 도구(예: web_search_tool)를 시도하세요.",
             "- fetch_cnu_page는 선택하지 마세요 (lookup_cnu_url 후 자동 실행됩니다).",
             "- 복합 질문이면 각 하위 요구에 맞는 도구를 각각 포함하세요.",
+            "- academic_calendar_tool은 연간 전체 일정을 반환합니다. 1회 호출 후 해당 월 항목만 직접 추출해 답변하세요. 재호출 금지.",
+            "- lookup_cnu_url 결과가 'URL 없음'이면 동일 키워드로 재시도하지 마세요. 대신 search_knowledge_base나 web_search_tool을 사용하세요.",
         ]
         return "\n".join(parts)
 
