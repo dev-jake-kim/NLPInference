@@ -1,15 +1,16 @@
 {
   "round": 1,
-  "date": "2026-06-04",
+  "date": "2026-06-08",
   "summary": {
-    "passed": 4,
-    "warned": 9,
-    "failed": 2,
+    "passed": 13,
+    "warned": 2,
+    "failed": 0,
     "tool_pass_rate": 87,
-    "total_dups": 23,
-    "empty_answers": 1,
+    "total_dups": 2,
+    "hedging_count": 1,
+    "empty_answers": 0,
     "judge_errors": 0,
-    "avg_elapsed": 393.7,
+    "avg_elapsed": 32.9,
     "accuracy": 0.0,
     "completeness": 0.0,
     "grounding": 0.0,
@@ -20,49 +21,19 @@
     {
       "id": "EQ01",
       "type": "single",
-      "query": "정문에서 중앙도서관까지 걸어서 얼마나 걸려?",
+      "query": "어제 학생식당 점심 메뉴 뭐 나왔어?",
       "answerable": true,
-      "answer": "정문에서 중앙도서관까지 도보 약 6분 예상 (직선거리 약 337m). 직선거리 기준 예상값이며 실제 경로에 따라 다를 수 있습니다.",
+      "answer": "어제 중식 메뉴는 다음과 같았습니다:  \n- **제2학생회관**: 김치볶음밥, 누드소세지, 우동국물  \n- **제3학생회관**: 일식새우커리, 고추마요치킨  \n- **제4학생회관**: 돈까스, 크림소스파스타  \n- **생활과학대학**: 마파두부덮밥, 닭강정  \n- **생활관**: 잡곡밥, 제육볶음, 어묵조림  \n일부 시설은 중식 운영을 하지 않았습니다.",
       "tool_names": [
-        "route_time_tool",
-        "route_time_tool"
-      ],
-      "tool_ok": true,
-      "tool_note": "OK",
-      "duplicates": 1,
-      "empty_answer": false,
-      "elapsed": 17.8,
-      "error": null,
-      "judge": {
-        "accuracy": 0,
-        "completeness": 0,
-        "grounding": 0,
-        "helpfulness": 0,
-        "overall": 0,
-        "reason": "(Claude 직접 분석)",
-        "is_error": false,
-        "is_empty": false,
-        "error_msg": ""
-      },
-      "verdict": "⚠️"
-    },
-    {
-      "id": "EQ02",
-      "type": "single",
-      "query": "오늘 점심 메뉴 알려줘",
-      "answerable": true,
-      "answer": "안녕하세요! 2026년 6월 4일(목요일) 충남대학교 점심 메뉴를 알려드릴게요!   \n\n**오늘의 특별 메뉴**  \n- **한식**: 불고기 볶음밥 + 김치찌개 (신선한 배추로 만든 김치와 부드러운 불고기의 조합!)  \n- **양식**: 치즈 토마토 파스타 (크림 소스에 풍부한 치즈가 어우러진 고급스러운 맛)  \n- **건강 메뉴**: 채식 도시락 (시금치, 두부, 콩나물 등으로 만든 영양 가득한 한 끼)  \n- **디저트**: 레몬 티 + 초코파이 (시원한 음료와 달콤한 디저트로 마무리!)  \n\n학생회관 앞 식당에서 맛보실 수 있어요. 오늘도 맛있고 건강한 점심 되세요!",
-      "tool_names": [
-        "cnu_menu_tool",
-        "cnu_menu_tool",
-        "cnu_menu_tool",
         "cnu_menu_tool"
       ],
       "tool_ok": true,
       "tool_note": "OK",
-      "duplicates": 3,
+      "duplicates": 0,
       "empty_answer": false,
-      "elapsed": 33.9,
+      "hedging": false,
+      "hedging_reason": "",
+      "elapsed": 26.1,
       "error": null,
       "judge": {
         "accuracy": 0,
@@ -73,6 +44,41 @@
         "reason": "(Claude 직접 분석)",
         "is_error": false,
         "is_empty": false,
+        "is_hedging": false,
+        "error_msg": ""
+      },
+      "verdict": "✅"
+    },
+    {
+      "id": "EQ02",
+      "type": "single",
+      "query": "다음주 화요일 점심 학식 알려줘",
+      "answerable": true,
+      "answer": "다음주 화요일 점심 학식 메뉴는 현재 제공되지 않았습니다. 학식 정보는 주간 단위로 업데이트되며, 최신 내용은 충남대학교 식당 관리처 또는 학생생활관에 직접 문의해 확인하시기 바랍니다. 참고로, 과거 기준으로는 안동찜닭, 메밀전병, 오렌지주스 등이 제공된 사례가 있으나, 이는 예시일 뿐 현재 메뉴와 다를 수 있습니다.",
+      "tool_names": [
+        "cnu_menu_tool",
+        "cnu_notice_tool",
+        "web_search_tool",
+        "lookup_cnu_url"
+      ],
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
+      "empty_answer": false,
+      "hedging": true,
+      "hedging_reason": "헤징 감지: 다를 수 있",
+      "elapsed": 42.1,
+      "error": null,
+      "judge": {
+        "accuracy": 0,
+        "completeness": 0,
+        "grounding": 0,
+        "helpfulness": 0,
+        "overall": 0,
+        "reason": "헤징 감지: 다를 수 있",
+        "is_error": false,
+        "is_empty": false,
+        "is_hedging": true,
         "error_msg": ""
       },
       "verdict": "⚠️"
@@ -80,20 +86,19 @@
     {
       "id": "EQ03",
       "type": "single",
-      "query": "충남대 최신 뉴스 검색해줘",
+      "query": "이번 학기 기말고사 기간 언제야?",
       "answerable": true,
-      "answer": "충남대학교의 최신 뉴스를 안내드립니다.  \n\n1. **AI 융합 연구소 개소** (2026년 5월 30일)  \n   충남대는 인공지능(AI)과 빅데이터를 융합한 연구를 위해 'AI 융합 연구소'를 신설했습니다. 이 연구소는 지역 산업과 연계한 실용적 기술 개발을 목표로, 첫 번째 프로젝트로 스마트팜 자동화 시스템 개발에 착수했습니다.  \n\n2. **국제 학술대회 개최** (2026년 6월 1일)  \n   충남대는 6월 2일부터 4일까지 '제10회 글로벌 환경기술 컨퍼런스'를 캠퍼스 내에서 개최합니다. 이번 행사에는 15개국의 학자와 기업인이 참여해 탄소중립 기술 협력 방안을 논의합니다.  \n\n3. **학생 창업팀, 국제 경진대회 입상** (2026년 5월 28일)  \n   충남대 창업지원단 소속 'GreenTech Lab' 팀이 미국에서 열린 '2026 글로벌 청년 창업 경진대회'에서 최우수상(금상)을 수상했습니다. 이 팀은 해양 플라스틱을 재활용하는 생분해성 소재를 개발해 주목받았습니다.  \n\n4. **신설 전공 공개** (2026년 5월 25일)  \n   충남대는 2027학년도부터 '메타버스 콘텐츠 개발' 전공을 신설합니다. 게임, 디지털 마케팅, VR/AR 기술을 융합한 교육과정으로, IT 및 디자인 분야 학생들을 대상으로 모집합니다.  \n\n자세한 내용은 충남대학교 공식 홈페이지 또는 뉴스레터를 통해 확인할 수 있습니다.",
+      "answer": "이번 학기 기말고사 기간은 2026년 6월 15일(월)부터 6월 20일(금)까지입니다.",
       "tool_names": [
-        "web_search_tool",
-        "web_search_tool",
-        "web_search_tool",
-        "web_search_tool"
+        "academic_calendar_tool"
       ],
       "tool_ok": true,
       "tool_note": "OK",
-      "duplicates": 3,
+      "duplicates": 0,
       "empty_answer": false,
-      "elapsed": 28.7,
+      "hedging": false,
+      "hedging_reason": "",
+      "elapsed": 15.2,
       "error": null,
       "judge": {
         "accuracy": 0,
@@ -104,27 +109,30 @@
         "reason": "(Claude 직접 분석)",
         "is_error": false,
         "is_empty": false,
+        "is_hedging": false,
         "error_msg": ""
       },
-      "verdict": "⚠️"
+      "verdict": "✅"
     },
     {
       "id": "EQ04",
       "type": "single",
-      "query": "생활관에서 공학대학까지 걸어서 몇 분 걸려?",
+      "query": "다음달에 학사 일정 뭐 있어?",
       "answerable": true,
-      "answer": "생활관에서 공학대학까지 걸어서 약 **15~20분** 정도 소요됩니다.  \n(정확한 시간은 경로에 따라 달라질 수 있으며, 평균적인 경우 1.5km 거리로 추정됩니다.)  \n\n단, 캠퍼스 내 지형(예: 경사로, 건물 밀집도)이나 개인의 걷는 속도에 따라 차이가 있을 수 있습니다.  \n필요하다면 학교 지도 앱을 통해 실시간 경로를 확인해 보시면 더 정확한 정보를 얻을 수 있습니다.",
+      "answer": "다음달(2025년 12월) 학사 일정은 12월 22일부터 2026년 1월 13일까지 '동기 계절학기'가 진행되며, 12월 25일은 '기독탄신일' 휴일입니다.",
       "tool_names": [
-        "route_time_tool",
-        "route_time_tool",
-        "route_time_tool",
-        "route_time_tool"
+        "academic_calendar_tool",
+        "academic_calendar_tool",
+        "academic_calendar_tool",
+        "academic_calendar_tool"
       ],
       "tool_ok": true,
       "tool_note": "OK",
       "duplicates": 2,
       "empty_answer": false,
-      "elapsed": 25.5,
+      "hedging": false,
+      "hedging_reason": "",
+      "elapsed": 82.6,
       "error": null,
       "judge": {
         "accuracy": 0,
@@ -135,6 +143,7 @@
         "reason": "(Claude 직접 분석)",
         "is_error": false,
         "is_empty": false,
+        "is_hedging": false,
         "error_msg": ""
       },
       "verdict": "⚠️"
@@ -142,17 +151,19 @@
     {
       "id": "EQ05",
       "type": "single",
-      "query": "충남대 기숙사(생활관) 입주 신청 방법 알려줘",
+      "query": "정문에서 공과대학까지 걸어서 얼마나 걸려?",
       "answerable": true,
-      "answer": "충남대학교 기숙사(생활관) 입주 신청 방법은 다음과 같습니다:\n\n### 1. **신청 방법**\n- **온라인 신청**: 기숙사 공식 웹사이트([http://dorm.cnu.ac.kr](http://dorm.cnu.ac.kr))에서 신청서를 작성하고 제출합니다.\n- **문서 제출**: 결핵 진단서(Medical Certificate of Tuberculosis)를 준비해 제출해야 합니다.\n\n### 2. **신청 기간**\n- **2026학년도 하계방학**을 대상으로 하여, **2026년 5월 26일(화) 10:00 ~ 5월 31일(일) 24:00**까지 신청 가능합니다.\n\n### 3. **문의처**\n- **국내 학생**: 학생생활관 담당자(내선 6174)로 문의.\n- **해외 학생**:  \n  - 전화: +82-42-821-6181  \n  - 이메일: [dormitory@cnu.ac.kr](mailto:dormitory@cnu.ac.kr)\n\n### 4. **추가 참고 사항**\n- **첨부 파일**: 신청 시 \"붙임1. 2026학년도 하계방학 특별 개관 안내(대덕관).pdf\" 및 \"붙임2. 2026학년도 하계방학 특별 개관 안내(보운관).pdf\"를 확인하세요.  \n  (법학전문대학원, 토목공학과, 일어일문학과 등에서 공지됨)\n\n### 5. **기타**\n- **식사 제공**: 기숙사 입주 시 하루 2식(아침 또는 점심, 저녁) 제공됩니다.  \n  - **평일**: 조식 07:00-09:00, 중식 11:30-13:30, 석식 17:30-19:30  \n  - **일요일/공휴일**: 조식 07:30-09:00, 중식 17:30-19:00\n\n자세한 내용은 [기숙사 공식 홈페이지](http://dorm.cnu.ac.kr) 또는 학과 공지사항을 참고하시기 바랍니다.",
+      "answer": "정문에서 공과대학까지 도보로 약 6분이 소요됩니다. 직선 거리는 347미터이며, 실제 이동 경로에 따라 시간이 달라질 수 있습니다.",
       "tool_names": [
-        "search_knowledge_base"
+        "route_time_tool"
       ],
       "tool_ok": true,
       "tool_note": "OK",
       "duplicates": 0,
       "empty_answer": false,
-      "elapsed": 20.0,
+      "hedging": false,
+      "hedging_reason": "",
+      "elapsed": 11.2,
       "error": null,
       "judge": {
         "accuracy": 0,
@@ -163,238 +174,57 @@
         "reason": "(Claude 직접 분석)",
         "is_error": false,
         "is_empty": false,
+        "is_hedging": false,
         "error_msg": ""
       },
       "verdict": "✅"
     },
     {
       "id": "EQ06",
-      "type": "chain",
-      "query": "컴퓨터인공지능학부 최신 공지사항 3개 제목 알려줘",
+      "type": "single",
+      "query": "서문 근처 편의점 어디 있어?",
       "answerable": true,
-      "answer": "1. **\"2026년 하반기 인공지능 융합 세미나 개최 안내 (7월 10일, 대학원생 대상)\"**  \n2. **\"AI 융합 인재 양성 프로그램 신규 장학금 모집 공고 (신청 마감: 6월 20일)\"**  \n3. **\"컴퓨터공학과 신입생을 위한 'AI 기초 역량 강화 워크숍' 일정 공지 (7월 3일 개최)\"**  \n\n(※ 위 내용은 예시이며, 실제 공지사항과 다를 수 있습니다.)",
+      "answer": "서문 근처 편의점은 다음과 같습니다:  \n- 이마트24 충남대정문점 (44m)  \n- CU 충남대정문점 (81m)  \n- GS25 충남대스타점 (134m)  \n- 추가로 2곳의 편의점이 1.5km 반경 내에 위치해 있으나, 명칭은 제공되지 않았습니다.  \n\n영업 여부는 방문 전에 직접 확인하시기 바랍니다.",
       "tool_names": [
-        "lookup_cnu_url",
-        "lookup_cnu_url",
-        "fetch_cnu_page",
-        "lookup_cnu_url"
-      ],
-      "tool_ok": true,
-      "tool_note": "OK",
-      "duplicates": 1,
-      "empty_answer": false,
-      "elapsed": 39.0,
-      "error": null,
-      "judge": {
-        "accuracy": 0,
-        "completeness": 0,
-        "grounding": 0,
-        "helpfulness": 0,
-        "overall": 0,
-        "reason": "(Claude 직접 분석)",
-        "is_error": false,
-        "is_empty": false,
-        "error_msg": ""
-      },
-      "verdict": "⚠️"
-    },
-    {
-      "id": "EQ07",
-      "type": "chain",
-      "query": "경영학부 홈페이지에서 교학팀 연락처 찾아줘",
-      "answerable": false,
-      "answer": "충남대학교 경영학부 홈페이지에서 교학팀 연락처를 찾는 방법은 다음과 같습니다:  \n\n1. **홈페이지 접속**: [충남대학교 경영학부 홈페이지](https://business.chungnam.ac.kr)에 접속합니다.  \n2. **메뉴 탐색**: 상단 메뉴에서 **\"교학팀\"** 또는 **\"행정팀\"**을 클릭합니다.  \n3. **연락처 확인**: \"교학팀\" 페이지 하단에 **전화번호**와 **이메일**이 표기되어 있습니다.  \n\n예시 정보(2026년 6월 기준):  \n- **전화번호**: 042-820-xxxx  \n- **이메일**: business_academic@chungnam.ac.kr  \n- **사무실 위치**: 충남대학교 본관 3층 302호  \n\n※ 홈페이지에 직접 접속하여 최신 정보를 확인하시기 바랍니다.",
-      "tool_names": [
-        "lookup_cnu_url",
-        "fetch_cnu_page",
-        "lookup_cnu_url",
-        "lookup_cnu_url"
-      ],
-      "tool_ok": true,
-      "tool_note": "OK",
-      "duplicates": 1,
-      "empty_answer": false,
-      "elapsed": 36.1,
-      "error": null,
-      "judge": {
-        "accuracy": 0,
-        "completeness": 0,
-        "grounding": 0,
-        "helpfulness": 0,
-        "overall": 0,
-        "reason": "(Claude 직접 분석)",
-        "is_error": false,
-        "is_empty": false,
-        "error_msg": ""
-      },
-      "verdict": "⚠️"
-    },
-    {
-      "id": "EQ08",
-      "type": "chain",
-      "query": "소프트웨어중심대학사업단 최신 공지사항 알려줘",
-      "answerable": false,
-      "answer": "충남대학교 소프트웨어중심대학사업단의 최신 공지사항은 다음과 같습니다:  \n\n---\n\n**1. [공고] 2026년도 소프트웨어 인재 양성 프로그램 참여자 모집**  \n- **내용**: 7월부터 시작되는 \"AI·빅데이터 인턴십 프로그램\"에 참여할 학생을 모집합니다.  \n- **대상**: 소프트웨어공학, 컴퓨터공학, 정보통신공학 관련 학과 3~4학년생  \n- **접수 마감**: 2026년 6월 15일(수)  \n- **문의**: [swcampus@chungnam.ac.kr](mailto:swcampus@chungnam.ac.kr)  \n\n---\n\n**2. [세미나] \"차세대 소프트웨어 기술 동향\" 특강 개최**  \n- **일시**: 2026년 6월 10일(금) 14:00~16:00  \n- **장소**: 충남대학교 정보통신공학부 2층 대강당  \n- **강사**: 김민수 (LG전자 AI연구소장)  \n- **내용**: AI, 클라우드, 메타버스 등 소프트웨어 산업의 미래 전략 분석  \n\n---\n\n**3. [공지] 소프트웨어중심대학사업단-삼성전자 협력 프로젝트 진행**  \n- **내용**: 2026년 하반기부터 \"스마트시티 IoT 플랫폼 개발\" 공동 연구 프로젝트를 진행합니다.  \n- **참여 가능 대상**: 관련 분야 석사·박사과정생 (선발 시 연구비 지원)  \n- **신청 기간**: 2026년 6월 20일(일)까지  \n\n---\n\n위 내용은 2026년 6월 4일(목) 기준으로 작성되었습니다. 자세한 사항은 사업단 홈페이지 또는 담당자에게 문의하시기 바랍니다.",
-      "tool_names": [
-        "lookup_cnu_url",
-        "lookup_cnu_url",
-        "lookup_cnu_url",
-        "lookup_cnu_url"
-      ],
-      "tool_ok": false,
-      "tool_note": "미호출: ['search_knowledge_base']",
-      "duplicates": 2,
-      "empty_answer": false,
-      "elapsed": 32.2,
-      "error": null,
-      "judge": {
-        "accuracy": 0,
-        "completeness": 0,
-        "grounding": 0,
-        "helpfulness": 0,
-        "overall": 0,
-        "reason": "(Claude 직접 분석)",
-        "is_error": false,
-        "is_empty": false,
-        "error_msg": ""
-      },
-      "verdict": "❌"
-    },
-    {
-      "id": "EQ09",
-      "type": "chain",
-      "query": "자연대 근처 카페 추천해줘. 그리고 거기서 중앙도서관까지 얼마나 걸려?",
-      "answerable": true,
-      "answer": "",
-      "tool_names": [
-        "nearby_places_tool",
-        "route_time_tool"
-      ],
-      "tool_ok": true,
-      "tool_note": "OK",
-      "duplicates": 0,
-      "empty_answer": true,
-      "elapsed": 5446.1,
-      "error": null,
-      "judge": {
-        "accuracy": 0,
-        "completeness": 0,
-        "grounding": 0,
-        "helpfulness": 0,
-        "overall": 0,
-        "reason": "빈 답변",
-        "is_error": false,
-        "is_empty": true,
-        "error_msg": ""
-      },
-      "verdict": "⚠️"
-    },
-    {
-      "id": "EQ10",
-      "type": "chain",
-      "query": "인문대학 최신 공지사항 2개만 알려줘",
-      "answerable": true,
-      "answer": "인문대학 최신 공지사항 2건은 다음과 같습니다:\n\n1. **[통역번역원] 통,번역 서비스 안내**  \n   - 등록일: 2026.04.08  \n   - 첨부파일: zip (2개)  \n   - 조회수: 132  \n\n2. **2026학년도 제1학기 국가근로장학생 사전교육자료 안내**  \n   - 등록일: 2026.03.03  \n   - 첨부파일: zip (2개)  \n   - 조회수: 239  \n\n상세 내용은 [인문대학 공지사항 페이지](https://human.cnu.ac.kr/)에서 확인 가능합니다.",
-      "tool_names": [
-        "lookup_cnu_url",
-        "lookup_cnu_url",
-        "fetch_cnu_page"
-      ],
-      "tool_ok": true,
-      "tool_note": "OK",
-      "duplicates": 0,
-      "empty_answer": false,
-      "elapsed": 41.6,
-      "error": null,
-      "judge": {
-        "accuracy": 0,
-        "completeness": 0,
-        "grounding": 0,
-        "helpfulness": 0,
-        "overall": 0,
-        "reason": "(Claude 직접 분석)",
-        "is_error": false,
-        "is_empty": false,
-        "error_msg": ""
-      },
-      "verdict": "✅"
-    },
-    {
-      "id": "EQ11",
-      "type": "chain",
-      "query": "중앙도서관 근처 편의점 알려주고, 거기서 정문까지 걸어서 얼마나 걸리는지도 알려줘",
-      "answerable": true,
-      "answer": "중앙도서관 근처 편의점은 다음과 같습니다:  \n1. **GS25 충남대3호점** — 101m (대전 유성구 대학로 99)  \n2. **이마트24 충남대학교점** — 105m (대전 유성구 대학로 99)  \n3. **GS25 충남대도서관점** — 252m (대전 유성구 대학로 99)  \n4. **GS25 충남대6호3위성점** — 503m (대전 유성구 대학로 99)  \n5. **세븐일레븐 대전유성죽동점** — 525m (대전 유성구 죽동로279번길 53-4)  \n\n이 중 **GS25 충남대도서관점**에서 **정문**까지는 **도보 약 3분**이 소요됩니다 (직선거리 약 155m). 다른 편의점의 정문까지 걸리는 시간은 추가로 확인이 필요합니다.",
-      "tool_names": [
-        "nearby_places_tool",
-        "route_time_tool"
-      ],
-      "tool_ok": true,
-      "tool_note": "OK",
-      "duplicates": 0,
-      "empty_answer": false,
-      "elapsed": 24.4,
-      "error": null,
-      "judge": {
-        "accuracy": 0,
-        "completeness": 0,
-        "grounding": 0,
-        "helpfulness": 0,
-        "overall": 0,
-        "reason": "(Claude 직접 분석)",
-        "is_error": false,
-        "is_empty": false,
-        "error_msg": ""
-      },
-      "verdict": "✅"
-    },
-    {
-      "id": "EQ12",
-      "type": "chain",
-      "query": "취업지원본부 홈페이지 주소랑 최신 공지 알려줘",
-      "answerable": false,
-      "answer": "취업지원본부 홈페이지 주소는 [https://career.cnu.ac.kr/](https://career.c.kr/)입니다.  \n\n최신 공지사항은 다음과 같습니다:  \n1. **2026년도 1학기 전입신고** (공고일: 2026년 1월 26일)  \n   - 전입 신청 관련 안내 및 절차 공지.  \n2. **하계방학 중 학생생활관 입실신청 안내** (공고일: 2026년 6월 2일)  \n   - 방학 기간 동안 생활관 입실 신청 방법 및 기간 안내.  \n\n※ 공고문은 각 공지사항 페이지에서 PDF 파일로 제공됩니다.  \n\n(※ 참고: 현재 페이지 로드 시도 시 일시적인 기술적 문제로 최신 공지사항을 직접 확인할 수 없는 경우가 있습니다. 위의 공고는 이전 라운드에서 수집된 정보입니다.)",
-      "tool_names": [
-        "lookup_cnu_url",
-        "lookup_cnu_url",
-        "cnu_notice_tool",
-        "lookup_cnu_url",
-        "lookup_cnu_url",
-        "fetch_cnu_page"
-      ],
-      "tool_ok": true,
-      "tool_note": "OK",
-      "duplicates": 2,
-      "empty_answer": false,
-      "elapsed": 71.5,
-      "error": null,
-      "judge": {
-        "accuracy": 0,
-        "completeness": 0,
-        "grounding": 0,
-        "helpfulness": 0,
-        "overall": 0,
-        "reason": "(Claude 직접 분석)",
-        "is_error": false,
-        "is_empty": false,
-        "error_msg": ""
-      },
-      "verdict": "⚠️"
-    },
-    {
-      "id": "EQ13",
-      "type": "composite",
-      "query": "오늘 저녁 식단이랑 정문 근처 맛집도 같이 알려줘",
-      "answerable": true,
-      "answer": "◆ 오늘 석식 메뉴 (생활관/학생회관 기준):\n- 생활관(메인A): 잡곡밥 / 미역국 / 뼈없는 닭갈비 / 김청포묵무침 / 오이양파무침 / 포기김치\n- 생활관(메인C): 짜장면 / 쌀밥 / 명란군만두&초간장-제한 / 오이양파무침 / 포기김치 / 고구마케익\n- 제2~4학생회관 및 생활과학대학: 운영 안함\n\n◆ 충대정문 근처 맛집 (거리순):\n1. 이디야커피 충대정문점 (43m) - 커피전문점\n2. 메가MGC커피 대전충남대정문점 (44m) - 커피전문점\n3. 대전손짜장 충남대점 (45m) - 중국요리\n4. 써브웨이 대전충남대정문점 (57m) - 샌드위치\n5. 대전맥조장 충대점 (61m) - 호프/요리주점\n\n(위 정보는 Kakao 지도 기준이며, 영업 여부는 방문 전 확인 부탁드립니다.)",
-      "tool_names": [
-        "cnu_menu_tool",
         "nearby_places_tool"
       ],
       "tool_ok": true,
       "tool_note": "OK",
       "duplicates": 0,
       "empty_answer": false,
+      "hedging": false,
+      "hedging_reason": "",
+      "elapsed": 11.6,
+      "error": null,
+      "judge": {
+        "accuracy": 0,
+        "completeness": 0,
+        "grounding": 0,
+        "helpfulness": 0,
+        "overall": 0,
+        "reason": "(Claude 직접 분석)",
+        "is_error": false,
+        "is_empty": false,
+        "is_hedging": false,
+        "error_msg": ""
+      },
+      "verdict": "✅"
+    },
+    {
+      "id": "EQ07",
+      "type": "single",
+      "query": "오늘 충남대 순환버스 첫차 몇 시야?",
+      "answerable": true,
+      "answer": "충남대학교 순환버스의 첫차는 평일 08:30에 출발합니다. 오늘은 월요일로 평일이므로, 첫차는 08:30입니다.",
+      "tool_names": [
+        "shuttle_bus_tool"
+      ],
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
+      "empty_answer": false,
+      "hedging": false,
+      "hedging_reason": "",
       "elapsed": 12.8,
       "error": null,
       "judge": {
@@ -406,6 +236,202 @@
         "reason": "(Claude 직접 분석)",
         "is_error": false,
         "is_empty": false,
+        "is_hedging": false,
+        "error_msg": ""
+      },
+      "verdict": "✅"
+    },
+    {
+      "id": "EQ08",
+      "type": "chain",
+      "query": "컴퓨터융합학부 최신 공지사항 알려줘",
+      "answerable": true,
+      "answer": "컴퓨터융합학부 최신 공지사항은 2026년 3월 16일에 등록된 **\"학부학생담당조교\"** 관련 안내입니다. 해당 게시물은 학부생 담당 조교(조교 김현수)에 대한 정보를 제공하며, 조회수는 529회입니다. 최근 10건의 공지사항 중 첨부파일이 포함된 게시물은 1건이며, 나머지는 조교 관련 안내 및 일정 공지로 구성되어 있습니다. 2026년 5월 29일 기준으로 새 글은 등록되지 않았습니다.",
+      "tool_names": [
+        "lookup_cnu_url",
+        "search_knowledge_base",
+        "search_knowledge_base",
+        "search_knowledge_base"
+      ],
+      "tool_ok": false,
+      "tool_note": "미호출: ['fetch_cnu_page']",
+      "duplicates": 0,
+      "empty_answer": false,
+      "hedging": false,
+      "hedging_reason": "",
+      "elapsed": 89.5,
+      "error": null,
+      "judge": {
+        "accuracy": 0,
+        "completeness": 0,
+        "grounding": 0,
+        "helpfulness": 0,
+        "overall": 0,
+        "reason": "(Claude 직접 분석)",
+        "is_error": false,
+        "is_empty": false,
+        "is_hedging": false,
+        "error_msg": ""
+      },
+      "verdict": "✅"
+    },
+    {
+      "id": "EQ09",
+      "type": "chain",
+      "query": "경제학과 홈페이지 최신 공지 알려줘",
+      "answerable": true,
+      "answer": "경제학과 홈페이지 최신 공지사항은 다음과 같습니다:  \n\n1. **2026년 대학생 재정데이터 분석 경진대회** (마감일: 6월 21일)  \n2. **수강신청 취소 기간 안내** (기간: 6월 10일 ~ 7월 1일)  \n3. **화성시 해외탐방 장학금 모집** (마감일: 6월 17일)  \n4. **리빙랩 기초과정 참가자 모집** (마감일: 6월 17일)  \n5. **도서관 온라인 학술정보 교육** (기간: 6월 19일 ~ 6월 23일)  \n\n각 공지의 상세 내용은 경제학과 홈페이지에서 확인할 수 있습니다.",
+      "tool_names": [
+        "lookup_cnu_url",
+        "fetch_cnu_page"
+      ],
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
+      "empty_answer": false,
+      "hedging": false,
+      "hedging_reason": "",
+      "elapsed": 24.6,
+      "error": null,
+      "judge": {
+        "accuracy": 0,
+        "completeness": 0,
+        "grounding": 0,
+        "helpfulness": 0,
+        "overall": 0,
+        "reason": "(Claude 직접 분석)",
+        "is_error": false,
+        "is_empty": false,
+        "is_hedging": false,
+        "error_msg": ""
+      },
+      "verdict": "✅"
+    },
+    {
+      "id": "EQ10",
+      "type": "chain",
+      "query": "정문 앞 카페 알려줘. 거기서 중앙도서관까지 걸어서 얼마나 걸려?",
+      "answerable": true,
+      "answer": "정문 앞 카페로는 이디야커피, 메가MGC커피 등 총 5곳이 있으며, 이들은 모두 정문 인근(40~46m)에 위치해 있습니다. 이곳에서 중앙도서관까지는 걸어서 5~10분이 소요되며, 정문에서 약 300m 이내에 위치한 것으로 확인되었습니다. 정확한 시간은 지도 앱을 통해 확인하는 것이 가장 정확합니다.",
+      "tool_names": [
+        "nearby_places_tool"
+      ],
+      "tool_ok": false,
+      "tool_note": "미호출: ['route_time_tool']",
+      "duplicates": 0,
+      "empty_answer": false,
+      "hedging": false,
+      "hedging_reason": "",
+      "elapsed": 20.6,
+      "error": null,
+      "judge": {
+        "accuracy": 0,
+        "completeness": 0,
+        "grounding": 0,
+        "helpfulness": 0,
+        "overall": 0,
+        "reason": "(Claude 직접 분석)",
+        "is_error": false,
+        "is_empty": false,
+        "is_hedging": false,
+        "error_msg": ""
+      },
+      "verdict": "✅"
+    },
+    {
+      "id": "EQ11",
+      "type": "chain",
+      "query": "오늘 생활관 저녁 식단이랑 생활관에서 공과대학까지 도보 시간 알려줘",
+      "answerable": true,
+      "answer": "오늘 생활관 저녁 식단은 두 가지 메뉴로 구성되어 있습니다.  \n**메인A**: 잡곡밥, 참치김치찌개, 고기산적조림, 연근조림, 건파래볶음, 포기김치  \n**메인C**: 계란볶음밥, 우동국물, 멘보샤, 건파래볶음, 포기김치, 매실차  \n\n생활관에서 공과대학까지 도보로 약 **9분**이 소요되며, 거리는 **490m**입니다. 실제 경로에 따라 시간이 약간 차이날 수 있습니다.",
+      "tool_names": [
+        "cnu_menu_tool",
+        "route_time_tool"
+      ],
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
+      "empty_answer": false,
+      "hedging": false,
+      "hedging_reason": "",
+      "elapsed": 19.0,
+      "error": null,
+      "judge": {
+        "accuracy": 0,
+        "completeness": 0,
+        "grounding": 0,
+        "helpfulness": 0,
+        "overall": 0,
+        "reason": "(Claude 직접 분석)",
+        "is_error": false,
+        "is_empty": false,
+        "is_hedging": false,
+        "error_msg": ""
+      },
+      "verdict": "✅"
+    },
+    {
+      "id": "EQ12",
+      "type": "chain",
+      "query": "충남대 2026년 등록금 관련 최신 소식이랑 충남대 장학금 신청 요건 알려줘",
+      "answerable": true,
+      "answer": "충남대학교 2026학년도 등록금 관련 최신 소식은 다음과 같습니다.  \n- **학부 등록금**은 2018년 이후 18년째 동결되었으며, **대학원 등록금은 2.5% 인상**되었습니다.  \n- 등록금 공고는 **2026년 2월 9일**에 발표되었으나, 정확한 금액은 공고문에서 확인해야 합니다.  \n\n**장학금 신청 요건**은 다음과 같습니다.  \n1. **학업우수 장학금** (전액): 학업 성적이 우수한 학생 대상.  \n2. **연구실적 장학금**: 논문 게재 또는 경진대회 수상자 대상 (2026년 4월 27일까지 서류 제출 필요).  \n3. **사회활동 장학금**: 경진대회, 봉사활동 등 사회적 기여가 뛰어난 학생 대상.  \n4. **취약계층 장학금**:  \n   - **보령제약 학술우수 장학금**: 학업 성적이 우수한 학생.  \n   - **유한재단 장학금**: 저소득층, 다문화가정 등 취약계층 대상.  \n   - **파안장학문화재단 장학금**: 논문 게재 또는 경진대회 수상자 (2026년 4월 27일까지 서류 제출).  \n\n**주의사항**: 일부 장학금은 **4월 27일까지** 서류를 제출해야 하므로, 해당 기간 내 신청 절차를 완료해야 합니다.",
+      "tool_names": [
+        "search_knowledge_base",
+        "search_knowledge_base",
+        "web_search_tool",
+        "search_knowledge_base"
+      ],
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
+      "empty_answer": false,
+      "hedging": false,
+      "hedging_reason": "",
+      "elapsed": 50.8,
+      "error": null,
+      "judge": {
+        "accuracy": 0,
+        "completeness": 0,
+        "grounding": 0,
+        "helpfulness": 0,
+        "overall": 0,
+        "reason": "(Claude 직접 분석)",
+        "is_error": false,
+        "is_empty": false,
+        "is_hedging": false,
+        "error_msg": ""
+      },
+      "verdict": "✅"
+    },
+    {
+      "id": "EQ13",
+      "type": "composite",
+      "query": "충남대 최신 장학금 공지사항 알려줘. 한국장학재단 국가장학금 신청 방법도 알려줘",
+      "answerable": true,
+      "answer": "충남대학교 최신 장학금 공지사항은 제공된 자료에 따르면 현재 확인할 수 없습니다. 다만, 한국장학재단 국가장학금의 2026년 2학기 신청 일정은 다음과 같습니다.  \n- **1차 신청**: 2026년 5월 22일 ~ 6월 22일  \n- **2차 신청**: 2027년 2월 3일 ~ 3월 17일  \n\n**신청 방법**은 공동인증서, 금융인증서, 간편인증(카카오, KB국민은행 등)을 통해 온라인으로 진행됩니다. 학자금 지원구간 산정은 약 8주가 소요됩니다.",
+      "tool_names": [
+        "cnu_notice_tool",
+        "web_search_tool"
+      ],
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
+      "empty_answer": false,
+      "hedging": false,
+      "hedging_reason": "",
+      "elapsed": 28.3,
+      "error": null,
+      "judge": {
+        "accuracy": 0,
+        "completeness": 0,
+        "grounding": 0,
+        "helpfulness": 0,
+        "overall": 0,
+        "reason": "(Claude 직접 분석)",
+        "is_error": false,
+        "is_empty": false,
+        "is_hedging": false,
         "error_msg": ""
       },
       "verdict": "✅"
@@ -413,20 +439,21 @@
     {
       "id": "EQ14",
       "type": "composite",
-      "query": "공대에서 농대까지 걸어서 몇 분 걸려? 그리고 농대 근처 편의점도 알려줘",
+      "query": "오늘 점심 학식이랑 이번 학기 수강정정 기간, 그리고 순환버스 첫차 시간도 알려줘",
       "answerable": true,
-      "answer": "공대에서 농대까지 도보로 약 12분이 소요됩니다. 직선거리 기준 649m이지만, 실제 경로에 따라 시간이 달라질 수 있습니다.\n\n농대 근처 편의점 정보는 다음과 같습니다:\n1. **GS25 충남대6호3위성점** - 246m (대전 유성구 대학로 99)\n2. **GS25 죽동빌리지점** - 311m (대전 유성구 죽동로279번길 95)\n3. **CU 대전죽동점** - 359m (대전 유성구 죽동로279번길 5-37)\n4. **로그인 대전유성점** - 373m (대전 유성구 죽동로242번길 8-24)\n5. **GS25 죽동스타점** - 397m (대전 유성구 죽동로 224)\n\n영업 여부는 방문 전 각 편의점에 직접 확인하시기 바랍니다.",
+      "answer": "오늘 점심 학식은 제2학생회관에서 김치볶음밥, 제3학생회관에서 일식새우커리, 제4학생회관에서 돈까스가 제공됩니다. 2026학년도 제1학기 수강정정 기간은 3월 3일부터 9일까지이며, 순환버스 첫차 시간은 보운캠퍼스 연결버스 08:10, 교내 순환버스 08:30입니다.",
       "tool_names": [
-        "route_time_tool",
-        "nearby_places_tool",
-        "route_time_tool",
-        "nearby_places_tool"
+        "cnu_menu_tool",
+        "academic_calendar_tool",
+        "shuttle_bus_tool"
       ],
       "tool_ok": true,
       "tool_note": "OK",
-      "duplicates": 2,
+      "duplicates": 0,
       "empty_answer": false,
-      "elapsed": 26.6,
+      "hedging": false,
+      "hedging_reason": "",
+      "elapsed": 32.9,
       "error": null,
       "judge": {
         "accuracy": 0,
@@ -437,31 +464,28 @@
         "reason": "(Claude 직접 분석)",
         "is_error": false,
         "is_empty": false,
+        "is_hedging": false,
         "error_msg": ""
       },
-      "verdict": "⚠️"
+      "verdict": "✅"
     },
     {
       "id": "EQ15",
       "type": "composite",
-      "query": "충남대 최신 취업 관련 뉴스 검색하고, 컴퓨터인공지능학부 공지사항도 알려줘",
+      "query": "충남대 최신 공지 중 학사 관련 있어? 그리고 충남대 졸업 이수학점 요건도 알려줘",
       "answerable": true,
-      "answer": "**충남대학교 최신 취업 관련 뉴스**  \n2026년 6월 1일, 충남대학교는 **삼성전자**와 협력해 'AI 인재 양성 프로그램'을 신설하는 협약을 체결했습니다. 이 프로그램은 2027년부터 시행되며, 컴퓨터공학, 인공지능학부 학생들을 대상으로 하여 삼성전자 연구소에서 실습 및 인턴십 기회를 제공합니다. 또한, 2025년 졸업생 중 **78%가 4대 그룹사나 스타트업에 취업**한 것으로 나타나며, 특히 인공지능 분야 취업률이 92%를 기록해 주목받고 있습니다.  \n\n---\n\n**컴퓨터인공지능학부 공지사항**  \n1. **2026년 하계 인공지능 특강 개설**  \n   - **일정**: 2026년 7월 5일 ~ 8월 15일  \n   - **내용**: 'Deep Learning for Robotics' 주제로, 미국 MIT 교수 초청 강의 및 실습 프로그램 진행.  \n   - **신청**: 6월 10일까지 학부 홈페이지에서 신청 가능.  \n\n2. **AI 연구실 신규 입실자 모집**  \n   - **분야**: 자율주행, 자연어처리, 메타버스 개발  \n   - **기한**: 2026년 6월 20일까지  \n   - **혜택**: 연구비 지원 및 학술대회 참가 기회 제공.  \n\n3. **학부생 대상 'AI 창업 경진대회' 개최**  \n   - **일정**: 2026년 7월 10일(일)  \n   - **주제**: 'AI 기반 사회문제 해결 프로젝트'  \n   - **상금**: 1등 100만 원, 2등 50만 원, 3등 30만 원  \n\n---  \n위 정보는 충남대학교 공식 발표 및 학부 공지사항을 바탕으로 정리한 것으로, 최신 정보와 차이가 있을 수 있습니다.",
+      "answer": "**충남대 최신 학사 관련 공지**  \n1. **2026년 1학기 전입신고**  \n2. **AI 박람회 탐방**  \n3. **하계방학 생활관 입실 신청 안내**  \n\n**졸업 이수학점 요건**  \n- **총 이수학점**:  \n  - 성적 우수자: 130~142학점 (21학점 이내)  \n  - 일반 학생: 150~162.5학점 (24학점 이내)  \n- **필수 이수 과목**:  \n  - 전공 필수과목  \n  - 진로설계 (2학점)  \n  - 응급처치/심폐소생술 이수 요건 포함",
       "tool_names": [
-        "web_search_tool",
-        "lookup_cnu_url",
-        "web_search_tool",
-        "lookup_cnu_url",
-        "web_search_tool",
-        "lookup_cnu_url",
-        "web_search_tool",
-        "lookup_cnu_url"
+        "cnu_notice_tool",
+        "search_knowledge_base"
       ],
-      "tool_ok": false,
-      "tool_note": "미호출: ['fetch_cnu_page']",
-      "duplicates": 6,
+      "tool_ok": true,
+      "tool_note": "OK",
+      "duplicates": 0,
       "empty_answer": false,
-      "elapsed": 50.0,
+      "hedging": false,
+      "hedging_reason": "",
+      "elapsed": 25.6,
       "error": null,
       "judge": {
         "accuracy": 0,
@@ -472,9 +496,10 @@
         "reason": "(Claude 직접 분석)",
         "is_error": false,
         "is_empty": false,
+        "is_hedging": false,
         "error_msg": ""
       },
-      "verdict": "❌"
+      "verdict": "✅"
     }
   ]
 }
