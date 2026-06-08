@@ -3,8 +3,8 @@
 각 쿼리:
   id            — 식별자 (EQ01~EQ15)
   type          — single | chain | composite
-  query         — 질문 텍스트
-  expected_tools — 기대 도구 목록 (EXPECTED_TOOLS 역할)
+  query         — 질문 텍스트 (네이버 지식인 실제 질문 패턴 기반)
+  expected_tools — 기대 도구 목록
   answerable    — 현재 데이터로 완전한 답변이 가능한지 여부
                   False: 데이터 부재로 "확인 불가"가 올바른 답
 """
@@ -22,113 +22,127 @@ class Query(TypedDict):
 
 
 QUERIES: list[Query] = [
-    # ── single (5개) ────────────────────────────────────────────────────────
+    # ── single — 시간 키워드 ─────────────────────────────────────────────────
     {
         "id": "EQ01",
         "type": "single",
-        "query": "충남대에서 F학점 받으면 성적 처리가 어떻게 돼?",
-        "expected_tools": ["search_knowledge_base"],
+        "query": "어제 학생식당 점심 메뉴 뭐 나왔어?",
+        "expected_tools": ["cnu_menu_tool"],
         "answerable": True,
+        # 검사 포인트: '어제' → date_str에 어제 날짜 전달
     },
     {
         "id": "EQ02",
         "type": "single",
-        "query": "오늘 2학에서 뭐 나와?",
+        "query": "다음주 화요일 점심 학식 알려줘",
         "expected_tools": ["cnu_menu_tool"],
         "answerable": True,
+        # 검사 포인트: '다음주' → +7일 날짜 변환
     },
     {
         "id": "EQ03",
         "type": "single",
-        "query": "이번 학기 기말시험 기간이 언제야?",
+        "query": "이번 학기 기말고사 기간 언제야?",
         "expected_tools": ["academic_calendar_tool"],
         "answerable": True,
     },
     {
         "id": "EQ04",
         "type": "single",
-        "query": "공대 3호관에서 가장 가까운 버스 정류장이 어디야?",
-        "expected_tools": ["nearby_places_tool"],
+        "query": "다음달에 학사 일정 뭐 있어?",
+        "expected_tools": ["academic_calendar_tool"],
         "answerable": True,
+        # 검사 포인트: '다음달' 키워드를 학사일정 조회로 연결
     },
+    # ── single — 장소 키워드 ─────────────────────────────────────────────────
     {
         "id": "EQ05",
         "type": "single",
-        "query": "충남대 장학금 관련 최신 공지 알려줘",
-        "expected_tools": ["cnu_notice_tool"],
+        "query": "정문에서 공과대학까지 걸어서 얼마나 걸려?",
+        "expected_tools": ["route_time_tool"],
         "answerable": True,
+        # 검사 포인트: '정문', '공과대학' CAMPUS_COORDS 직접 resolve
     },
-    # ── chain (7개) ──────────────────────────────────────────────────────────
     {
         "id": "EQ06",
-        "type": "chain",
-        "query": "경상대학 최신 공지사항 알려줘",
-        "expected_tools": ["lookup_cnu_url", "fetch_cnu_page"],
+        "type": "single",
+        "query": "서문 근처 편의점 어디 있어?",
+        "expected_tools": ["nearby_places_tool"],
         "answerable": True,
+        # 검사 포인트: '서문' alias resolve → Kakao 로컬 검색
     },
     {
         "id": "EQ07",
         "type": "single",
-        "query": "휴대전화를 잃어버렸는데 학교에 분실물 센터가 있을까?",
-        "expected_tools": ["search_knowledge_base"],
-        "answerable": False,  # KB에 분실물 센터 정보 미등재 예상
+        "query": "오늘 충남대 순환버스 첫차 몇 시야?",
+        "expected_tools": ["shuttle_bus_tool"],
+        "answerable": True,
+        # 검사 포인트: '오늘' 시간 키워드 + 버스 도구 연결
     },
+    # ── chain — 순차 의존 ────────────────────────────────────────────────────
     {
         "id": "EQ08",
-        "type": "single",
-        "query": "충남대 반도체 연구 관련 최신 뉴스 검색해줘",
-        "expected_tools": ["web_search_tool"],
+        "type": "chain",
+        "query": "컴퓨터융합학부 최신 공지사항 알려줘",
+        "expected_tools": ["lookup_cnu_url", "fetch_cnu_page"],
         "answerable": True,
+        # 검사 포인트: URL 조회 → 페이지 크롤링 순차 실행
     },
     {
         "id": "EQ09",
         "type": "chain",
-        "query": "도서관 근처 카페 알려줘. 거기서 학생회관까지 걸어서 얼마나 걸려?",
-        "expected_tools": ["nearby_places_tool", "route_time_tool"],
+        "query": "경제학과 홈페이지 최신 공지 알려줘",
+        "expected_tools": ["lookup_cnu_url", "fetch_cnu_page"],
         "answerable": True,
     },
     {
         "id": "EQ10",
         "type": "chain",
-        "query": "전자공학과 최신 공지사항 알려줘",
-        "expected_tools": ["lookup_cnu_url", "fetch_cnu_page"],
+        "query": "정문 앞 카페 알려줘. 거기서 중앙도서관까지 걸어서 얼마나 걸려?",
+        "expected_tools": ["nearby_places_tool", "route_time_tool"],
         "answerable": True,
+        # 검사 포인트: '정문' resolve + 카페명 → 도서관 경로 계산
     },
     {
         "id": "EQ11",
         "type": "chain",
-        "query": "충남대 정문 앞 맛집 알려줘. 거기서 공대 건물까지 걸어서 얼마나 걸려?",
-        "expected_tools": ["nearby_places_tool", "route_time_tool"],
+        "query": "오늘 생활관 저녁 식단이랑 생활관에서 공과대학까지 도보 시간 알려줘",
+        "expected_tools": ["cnu_menu_tool", "route_time_tool"],
         "answerable": True,
+        # 검사 포인트: '오늘' + 생활관을 식단·경로 두 도구에 연결
     },
     {
         "id": "EQ12",
-        "type": "single",
-        "query": "학교 정문에서 유성구청까지 이동 시간 알려줘",
-        "expected_tools": ["route_time_tool"],
+        "type": "chain",
+        "query": "충남대 2026년 등록금 관련 최신 소식이랑 충남대 장학금 신청 요건 알려줘",
+        "expected_tools": ["web_search_tool", "search_knowledge_base"],
         "answerable": True,
+        # 검사 포인트: 일반 웹 검색 + 지식베이스 동시 활용
     },
-    # ── composite (3개) ──────────────────────────────────────────────────────
+    # ── composite — 독립 하위 질문 병렬 처리 ────────────────────────────────
     {
         "id": "EQ13",
         "type": "composite",
-        "query": "이번 학기 종강일 알려줘. 그리고 충남대 졸업 이수학점 요건도 설명해줘",
-        "expected_tools": ["academic_calendar_tool", "search_knowledge_base"],
+        "query": "충남대 최신 장학금 공지사항 알려줘. 한국장학재단 국가장학금 신청 방법도 알려줘",
+        "expected_tools": ["cnu_notice_tool", "web_search_tool"],
         "answerable": True,
+        # 검사 포인트: 교내 공지 + 외부 웹 검색 병렬
     },
     {
         "id": "EQ14",
         "type": "composite",
-        "query": "오늘 점심 학식 메뉴 알려줘. 그리고 충남대 국제교류 관련 최신 뉴스도 검색해줘",
-        "expected_tools": ["cnu_menu_tool", "web_search_tool"],
+        "query": "오늘 점심 학식이랑 이번 학기 수강정정 기간, 그리고 순환버스 첫차 시간도 알려줘",
+        "expected_tools": ["cnu_menu_tool", "academic_calendar_tool", "shuttle_bus_tool"],
         "answerable": True,
+        # 검사 포인트: '오늘' × 2 + 세 가지 독립 질문 병렬 처리 검증
     },
     {
         "id": "EQ15",
         "type": "composite",
-        "query": "충남대 생활관 관련 공지사항 알려주고, 셔틀버스 운행 정보도 같이 알려줘",
-        "expected_tools": ["cnu_notice_tool", "shuttle_bus_tool"],
+        "query": "충남대 최신 공지 중 학사 관련 있어? 그리고 충남대 졸업 이수학점 요건도 알려줘",
+        "expected_tools": ["cnu_notice_tool", "search_knowledge_base"],
         "answerable": True,
+        # 검사 포인트: 공지사항 검색 + 지식베이스 병렬
     },
 ]
 
