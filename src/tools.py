@@ -379,6 +379,62 @@ _WEEKDAY_MAP: dict[str, int] = {
     "일": 6, "일요일": 6, "sun": 6, "sunday": 6,
 }
 
+_CNU_PUBLIC_HOLIDAYS_2026: frozenset[_date] = frozenset({
+    _date(2026, 1, 1),   # 신정
+    _date(2026, 2, 16),  # 설날 연휴
+    _date(2026, 2, 17),  # 설날
+    _date(2026, 2, 18),  # 설날 연휴
+    _date(2026, 3, 1),   # 3·1절
+    _date(2026, 3, 2),   # 대체공휴일
+    _date(2026, 5, 1),   # 노동절
+    _date(2026, 5, 5),   # 어린이날
+    _date(2026, 5, 24),  # 부처님오신날
+    _date(2026, 6, 3),   # 지방선거일
+    _date(2026, 6, 6),   # 현충일
+    _date(2026, 8, 15),  # 광복절
+    _date(2026, 8, 17),  # 대체공휴일
+    _date(2026, 9, 24),  # 추석 연휴
+    _date(2026, 9, 25),  # 추석
+    _date(2026, 9, 26),  # 추석 연휴
+    _date(2026, 10, 3),  # 개천절
+    _date(2026, 10, 5),  # 대체공휴일
+    _date(2026, 10, 9),  # 한글날
+    _date(2026, 12, 25), # 기독탄신일
+})
+
+_STUDENT_UNION_1_MENU: dict[str, dict[str, int]] = {
+    "라면&간식": {
+        "라면": 2500, "떡만두라면": 3000, "해장라면": 3000,
+        "치즈라면": 3000, "부대라면": 4000, "김밥": 3000, "공기밥": 500,
+    },
+    "양식": {
+        "등심왕돈까스": 5500, "눈꽃치즈돈까스": 6000, "파채돈까스": 6000,
+        "돈까스&파스타": 6500, "닭다리살스테이크": 6000, "파닭스테이크": 6500,
+        "베이컨로제파스타": 5800,
+    },
+    "스낵": {
+        "버터김치별달알밥": 5600, "버터김치치즈알밥": 6500, "치즈 토핑": 1000,
+        "소불고기 토핑": 2000, "떡갈비 토핑": 1000, "감자고로케 토핑": 1000,
+        "날치알 토핑": 1000, "구운계란 토핑": 500, "컵버터감자칩": 2000,
+    },
+    "한식": {
+        "비빔밥": 7000, "묵은지김치찌개": 5800, "부대햄플러스김치찌개": 6800,
+        "우삼겹된장찌개": 6600, "별달소고기국밥": 7000, "뚝배기닭갈비덮밥": 5800,
+        "치즈 추가": 1500, "구운계란 2개": 1000, "공기밥": 500,
+    },
+    "일식": {
+        "얼큰순두부우동국밥": 6300, "매운부타동고기덮밥": 7500, "고소한카레덮밥": 5800,
+        "부타동고기덮밥": 5800, "치킨가라아게마요": 6500, "세곱빼기생우동": 6500,
+        "매운속풀이해장우동": 5300, "가스오부시생우동": 5000, "마제소바": 6000,
+        "1L치킨포케샐러드": 6800, "1/2우동+주먹밥+가라아게4p": 7500,
+        "꼬치어묵2p+생우동": 6500, "컵가라아게4p": 2000, "1/2우동": 3500, "주먹밥 2개": 1500,
+    },
+    "중식": {
+        "차돌온면": 6500, "매운차돌온면": 6500, "온국밥": 6500, "매운온국밥": 6500,
+        "비빔면": 5800, "냉면": 5800, "마라맛": 500, "공기밥": 500,
+    },
+}
+
 
 def _resolve_relative_date(date_str: str) -> str:
     """상대 날짜 표현을 YYYY.MM.DD 절대 날짜로 변환."""
@@ -397,6 +453,17 @@ def _resolve_relative_date(date_str: str) -> str:
                 return target.strftime("%Y.%m.%d")
     return date_str
 
+
+def _build_student_union_1_text(dt: _date) -> str:
+    if dt.weekday() >= 5 or dt in _CNU_PUBLIC_HOLIDAYS_2026:
+        reason = "주말" if dt.weekday() >= 5 else "공휴일"
+        return f"\n[1학생회관] {reason}에는 운영하지 않습니다."
+    lines = ["\n[1학생회관 상시 메뉴 (평일 운영)]"]
+    for section, items in _STUDENT_UNION_1_MENU.items():
+        lines.append(f"\n◆ {section}")
+        for name, price in items.items():
+            lines.append(f"  {name}: {price:,}원")
+    return "\n".join(lines)
 
 
 _DORM_MEAL_MAP = {"아침": "조식", "점심": "중식", "저녁": "석식"}
@@ -554,7 +621,11 @@ def cnu_menu_tool(date_str: str = "", meal_type: str = "") -> str:
         meals = {k: v for k, v in meals.items() if k == meal_type}
 
     logger.debug("cnu_menu_tool | 파싱 완료  meal_types=%s", list(meals.keys()))
-    return MenuResult(date_str=date_str, meals=meals).to_text()
+    try:
+        _dt = _datetime.strptime(date_str, "%Y.%m.%d").date()
+    except ValueError:
+        _dt = _date.today()
+    return MenuResult(date_str=date_str, meals=meals).to_text() + _build_student_union_1_text(_dt)
 
 
 @tool
