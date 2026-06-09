@@ -319,7 +319,8 @@ class RoundBasedAgent:
         combined = "\n".join(f"[{r['tool_name']}]\n{r['result_text']}" for r in records)
         sys_msg = SystemMessage(
             f"아래 도구 실행 결과에서 질문 해결에 필요한 핵심 정보만 "
-            f"{ROUND_SUMMARY_MAX_CHARS}자 이내로 요약하세요.\n질문: {question}"
+            f"{ROUND_SUMMARY_MAX_CHARS}자 이내로 요약하세요. "
+            f"복합 질문이면 질문의 모든 하위 항목을 빠짐없이 포함하세요.\n질문: {question}"
         )
         try:
             resp = self._llm.invoke([sys_msg, HumanMessage(combined)])
