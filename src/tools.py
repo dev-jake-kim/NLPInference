@@ -363,6 +363,9 @@ def web_search_tool(query: str, search_type: str = "web") -> str:
 
 
 _RELATIVE_DATE_MAP: list[tuple[tuple[str, ...], int]] = [
+    (("오늘", "today"), 0),
+    (("내일", "tomorrow"), 1),
+    (("어제", "yesterday"), -1),
     (("다음주", "다음 주", "nextweek", "next week"), 7),
     (("지난주", "지난 주", "lastweek", "last week"), -7),
     (("다음달", "다음 달", "nextmonth", "next month"), 30),
@@ -445,7 +448,7 @@ def _resolve_relative_date(date_str: str) -> str:
             return (today + _timedelta(days=delta)).strftime("%Y.%m.%d")
     # "다음주 X요일" / "지난주 X요일" 패턴
     this_monday = today - _timedelta(days=today.weekday())
-    for prefix, week_offset in [("다음주", 1), ("지난주", -1)]:
+    for prefix, week_offset in [("이번주", 0), ("다음주", 1), ("지난주", -1)]:
         if normalized.startswith(prefix):
             suffix = normalized[len(prefix):]
             if suffix in _WEEKDAY_MAP:
