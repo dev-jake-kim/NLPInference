@@ -230,7 +230,7 @@ class RoundBasedAgent:
             "• 걷는 시간·경로: route_time_tool(origin='출발지', destination='목적지')  ← 목적지가 실제 상호명이어야 함; nearby_places_tool 결과를 먼저 얻은 뒤 다음 라운드에서 호출",
             "• 주변 장소·맛집·카페·편의점: nearby_places_tool(query='검색어')",
             "• 웹 검색·최신 뉴스·정적 데이터에 없는 정보: web_search_tool",
-            "• 학식 메뉴·학생회관(1학·2학·3학·4학)·식당·구내식당: cnu_menu_tool",
+            "• 학식 메뉴·학생회관(1학·2학·3학·4학)·식당·구내식당·1학생회관 운영 여부: cnu_menu_tool  ← 1학생회관 관련 질문에 nearby_places_tool 절대 사용 금지",
             "• 셔틀버스·통학버스: shuttle_bus_tool",
             "• 학사일정·수강신청·개강·방학·중간고사·기말고사: academic_calendar_tool",
             "• 학교 전체 행정·학사 공지(학생처·총무과 수준): cnu_notice_tool  ← 특정 학과·부서 공지에는 사용 금지",
@@ -245,6 +245,7 @@ class RoundBasedAgent:
             "- fetch_cnu_page는 선택하지 마세요 (lookup_cnu_url 후 자동 실행됩니다).",
             "- 복합 질문이면 각 하위 요구에 맞는 도구를 각각 포함하세요.",
             "- academic_calendar_tool은 연간 전체 일정을 반환합니다. 1회 호출 후 해당 월 항목만 직접 추출해 답변하세요. 재호출 금지.",
+            "- cnu_menu_tool은 1회 호출로 모든 식당(학사식당·생활관·1학생회관) 정보를 한 번에 반환합니다. 동일 인자로 재호출 금지.",
             "- lookup_cnu_url 결과가 'URL 없음'이면 동일 키워드로 재시도하지 마세요. 대신 search_knowledge_base나 web_search_tool을 사용하세요.",
         ]
         return "\n".join(parts)

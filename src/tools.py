@@ -458,7 +458,7 @@ def _build_student_union_1_text(dt: _date) -> str:
     if dt.weekday() >= 5 or dt in _CNU_PUBLIC_HOLIDAYS_2026:
         reason = "주말" if dt.weekday() >= 5 else "공휴일"
         return f"\n[1학생회관] {reason}에는 운영하지 않습니다."
-    lines = ["\n[1학생회관 상시 메뉴 (평일 운영)]"]
+    lines = ["\n[1학생회관 상시 메뉴 (평일 운영 / 날짜 무관 고정 메뉴)]"]
     for section, items in _STUDENT_UNION_1_MENU.items():
         lines.append(f"\n◆ {section}")
         for name, price in items.items():
