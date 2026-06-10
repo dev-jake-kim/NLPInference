@@ -100,4 +100,5 @@ def _sse(data: dict) -> str:
 
 
 if __name__ == "__main__":
+    print("충봇 서버 시작 → http://0.0.0.0:7860", flush=True)
     uvicorn.run(app, host="0.0.0.0", port=7860, log_level="warning")

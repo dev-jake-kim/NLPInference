@@ -13,18 +13,20 @@ echo "📦 충봇 Colab 패키지 생성 중..."
 echo "   출력: $OUTPUT"
 echo ""
 
+rm -f "$OUTPUT"
 zip -r "$OUTPUT" . \
-  --exclude "*.pyc" \
-  --exclude "*/__pycache__/*" \
-  --exclude "logs/*" \
-  --exclude "src/docs/*" \
-  --exclude ".omc/*" \
-  --exclude ".git/*" \
-  --exclude "model/encoder_model/checkpoint-*" \
-  --exclude "model/llm_cache.json" \
-  --exclude "model/chat_cache.json" \
-  --exclude "*cache*.json" \
-  --exclude "nlp.zip"
+  -x "*.pyc" \
+  -x "*/__pycache__/*" \
+  -x "logs/*" \
+  -x "src/docs/*" \
+  -x ".omc/*" \
+  -x ".git/*" \
+  -x "model/encoder_model/checkpoint-*" \
+  -x "model/llm_cache.json" \
+  -x "model/chat_cache.json" \
+  -x "*cache*.json" \
+  -x "outputs/*" \
+  -x "nlp.zip"
 
 SIZE=$(du -sh "$OUTPUT" | cut -f1)
 echo ""

@@ -34,7 +34,7 @@ def run_realtime() -> None:
         question = item.get("user", "")
         print(f"  Q: {question[:60]}")
         try:
-            r = run_chain(question, use_rag=True)
+            r = run_chain(question, use_rag=False)
             answer = r["answer"]
         except Exception as exc:
             answer = f"[오류] {exc}"
